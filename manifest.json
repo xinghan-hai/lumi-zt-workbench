@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "updated": "2026-12-18T15:30:00+08:00",
+  "reports": [
+    {
+      "id": "20261218",
+      "date": "2026-12-18",
+      "label": "12-18 收盘后选票",
+      "file": "reports/report-1218.html"
+    },
+    {
+      "id": "20261217",
+      "date": "2026-12-17",
+      "label": "12-17 收盘后选票",
+      "file": "reports/report-1217.html"
+    }
+  ]
+}

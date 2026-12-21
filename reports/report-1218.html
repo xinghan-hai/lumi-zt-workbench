@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>打板工作台 · 2026-12-18 收盘后选票</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:#0d1117;color:#c9d1d9;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;line-height:1.6;padding:18px;
+  }
+  .wrap{max-width:1100px;margin:0 auto}
+  h1{font-size:20px;color:#f0f6fc;font-weight:600;letter-spacing:.5px}
+  .sub{color:#7d8590;font-size:11.5px;margin-top:5px}
+  .sub b{color:#e6edf3}
+  .sec{margin-top:22px}
+  .sec-t{font-size:13.5px;color:#e6edf3;font-weight:600;padding-left:9px;border-left:3px solid #d4a017;margin-bottom:11px}
+  .card{background:#161b22;border:1px solid #21262d;border-radius:8px;padding:14px 16px}
+
+  .badge-row{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+  .badge{padding:5px 13px;border-radius:20px;font-size:12.5px;font-weight:600}
+  .b-start{background:rgba(255,77,79,.13);color:#ff7875;border:1px solid rgba(255,77,79,.45)}
+  .b-warn{background:rgba(212,160,23,.13);color:#d4a017;border:1px solid rgba(212,160,23,.4)}
+  .b-risk{background:rgba(88,166,255,.12);color:#6cb6ff;border:1px solid rgba(88,166,255,.4)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:9px;margin-top:12px}
+  .m{background:#0d1117;border:1px solid #21262d;border-radius:6px;padding:11px 12px}
+  .m .k{font-size:11px;color:#7d8590}
+  .m .v{font-size:19px;font-weight:700;margin-top:3px;color:#e6edf3;font-variant-numeric:tabular-nums}
+  .m .d{font-size:11px;color:#7d8590;margin-top:1px}
+  .up{color:#ff4d4f}.down{color:#1fbf8f}
+  .mini{font-size:10.5px;color:#6e7681}
+
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;color:#7d8590;font-weight:500;font-size:11px;padding:7px 8px;border-bottom:1px solid #21262d;white-space:nowrap}
+  td{padding:8px;border-bottom:1px solid #161b22;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  .nm{color:#e6edf3;font-weight:600}
+  .cd{color:#7d8590;font-size:11px;font-variant-numeric:tabular-nums}
+  .tag{display:inline-block;padding:1px 7px;border-radius:4px;font-size:10.5px;background:rgba(255,77,79,.13);color:#ff7875;margin-right:4px}
+  .tag2{background:rgba(88,166,255,.12);color:#6cb6ff}
+  .tag3{background:rgba(212,160,23,.13);color:#d4a017}
+
+  .pool{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:11px}
+  .pk{background:#161b22;border:1px solid #21262d;border-radius:8px;padding:13px 14px;position:relative;overflow:hidden}
+  .pk::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:#d4a017}
+  .pk.a::before{background:#ff4d4f}
+  .pk.b::before{background:#3fbfae}
+  .pk-rank.b{background:rgba(63,191,174,.14);color:#3fbfae}
+  .pk-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .pk-n{font-size:15px;font-weight:700;color:#f0f6fc}
+  .pk-c{font-size:11px;color:#7d8590;font-variant-numeric:tabular-nums}
+  .pk-rank{font-size:10.5px;padding:2px 8px;border-radius:4px;background:rgba(255,77,79,.14);color:#ff7875;font-weight:600;white-space:nowrap}
+  .pk-meta{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 9px}
+  .kv{font-size:11px;color:#8b949e;background:#0d1117;border:1px solid #21262d;border-radius:4px;padding:2px 7px}
+  .kv b{color:#e6edf3}
+  .pk-l{font-size:11.5px;color:#8b949e;margin-top:6px}
+  .pk-l b{color:#d4a017;font-weight:600;margin-right:3px}
+  .risk b{color:#ff7875}
+
+  .chk{list-style:none}
+  .chk li{display:flex;gap:9px;padding:9px 0;border-bottom:1px solid #161b22;font-size:12.5px}
+  .chk li:last-child{border-bottom:none}
+  .chk .num{flex:0 0 20px;height:20px;border-radius:50%;background:rgba(212,160,23,.15);color:#d4a017;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .chk b{color:#e6edf3}
+  .chk .note{color:#7d8590;font-size:11px;display:block;margin-top:2px}
+
+  .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}
+  .rule{background:#161b22;border:1px solid #21262d;border-left:3px solid #30363d;border-radius:6px;padding:10px 12px;font-size:11.5px;color:#8b949e}
+  .rule b{color:#e6edf3;display:block;margin-bottom:4px;font-size:12.5px}
+  .rule.stop{border-left-color:#ff4d4f}
+  .rule.keep{border-left-color:#3fbfae}
+
+  .foot{margin-top:26px;padding-top:13px;border-top:1px solid #21262d;color:#6e7681;font-size:10.5px;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>打板工作台 · 2026-12-18 收盘后选票</h1>
+  <div class="sub">
+    数据日期 <b>2026-12-18（周五收盘）</b> · 面向下一交易日 <b>2026-12-21（周一）</b> · 全市场口径 同花顺全A（沪深京）<br>
+    今日为 2026-12-20（周日）非交易日，采用最近交易日 12-18 收盘数据；涨停 57 / 跌停 20 / 炸板 18、连板梯队、封单额、板块指数、成交额均取自 12-18 收盘口径（同花顺问财），未经调整。
+  </div>
+
+  <!-- ① 情绪面板 -->
+  <div class="sec">
+    <div class="sec-t">① 情绪面板</div>
+    <div class="card">
+      <div class="badge-row">
+        <span class="badge b-start">发酵初期 · 修复第 2 日（弱发酵 / 高低切换）</span>
+        <span class="badge b-warn">涨停 57 &gt; 跌停 20 · 封板率 76.0%（5日最高）</span>
+        <span class="badge b-warn">连板 8→11 · 最高板 4→3（高度压缩）</span>
+        <span class="badge b-risk">存量分化 · 总仓 ≤5 成 · 只打主线核心</span>
+      </div>
+
+      <div class="grid">
+        <div class="m"><div class="k">涨停家数</div><div class="v up">57</div><div class="d">昨 50 · +7 · 5日新高</div></div>
+        <div class="m"><div class="k">跌停家数</div><div class="v down">20</div><div class="d">昨 24 · -4 · 连续3日回落</div></div>
+        <div class="m"><div class="k">炸板家数</div><div class="v">18</div><div class="d">昨 25 · -7 · 5日最低</div></div>
+        <div class="m"><div class="k">封板率</div><div class="v">76.0%</div><div class="d">炸板率 24.0%（昨 33.3%）</div></div>
+        <div class="m"><div class="k">最高连板</div><div class="v up">3板</div><div class="d">国光电器 / 汇源通信</div></div>
+        <div class="m"><div class="k">连板 / 首板</div><div class="v">11 / 46</div><div class="d">连板占比 19.3%</div></div>
+        <div class="m"><div class="k">晋级率</div><div class="v">22.0%</div><div class="d">昨 22.9% · 昨涨停 50 → 今连板 11</div></div>
+        <div class="m"><div class="k">涨跌家数</div><div class="v">1631 / 3726</div><div class="d">平 221 · 上涨占 29.2%</div></div>
+        <div class="m"><div class="k">两市成交</div><div class="v">1.35万亿</div><div class="d">沪 6204 亿 + 深 7262 亿 · 缩量 48 亿（-0.4%）</div></div>
+        <div class="m"><div class="k">上证指数</div><div class="v up">3619.74</div><div class="d">+0.10% · 守住 3600</div></div>
+        <div class="m"><div class="k">创业板指</div><div class="v down">2338.39</div><div class="d">-1.19% · 深成指 -0.84% · 科创50 +0.28%</div></div>
+        <div class="m"><div class="k">同花顺全A</div><div class="v down">1608.86</div><div class="d">-0.68% · 指数与个股分化</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ② 情绪周期判定 -->
+  <div class="sec">
+    <div class="sec-t">② 近5个交易日情绪趋势与周期判定</div>
+    <div class="card">
+      <div class="badge-row" style="margin-bottom:10px">
+        <span class="badge b-start">阶段结论：修复启动 → 发酵初期（弱发酵 / 高低切换）</span>
+        <span class="badge b-warn">涨停 50→57（+14.0%）· 跌停 24→20（-16.7%）· 炸板 25→18</span>
+      </div>
+      <table>
+        <tr><th>交易日</th><th>涨停</th><th>跌停</th><th>炸板</th><th>封板率</th><th>最高连板</th><th>阶段特征</th></tr>
+        <tr><td>12-14 周一</td><td>51</td><td>15</td><td>42</td><td>54.8%</td><td>6板</td><td>高位分歧 · 退潮初期</td></tr>
+        <tr><td>12-15 周二</td><td class="down">41</td><td class="up">42</td><td>27</td><td>60.3%</td><td class="down">3板</td><td>退潮加速（跌停 42 首超涨停 41）</td></tr>
+        <tr><td>12-16 周三</td><td class="down">35</td><td class="up">36</td><td>22</td><td>61.4%</td><td class="down">3板</td><td>退潮末期 / 冰点（涨停 35 地量）</td></tr>
+        <tr><td>12-17 周四</td><td class="up">50</td><td class="down">24</td><td>25</td><td>66.7%</td><td class="up">4板</td><td>修复启动（涨停 +42.9% · 连板 8）</td></tr>
+        <tr><td><b style="color:#e6edf3">12-18 周五</b></td><td class="up"><b>57</b></td><td class="down"><b>20</b></td><td><b>18</b></td><td class="up"><b>76.0%</b></td><td class="down"><b>3板</b></td><td><b style="color:#ff7875">发酵初期</b>（连板 11 · 晋级率 22.0% · 高度压缩）</td></tr>
+      </table>
+      <div style="margin-top:10px;font-size:11.5px;color:#8b949e">
+        <b style="color:#d4a017">判定依据：</b>
+        ① 涨停 50→57（<b style="color:#ff7875">+14.0%</b>），创 5 日新高；跌停 24→20（-16.7%），连续 3 日回落；<b style="color:#ff7875">“涨停&gt;跌停”连续 2 日</b>，跌停/涨停比 0.48→0.35，结构继续修复。<br>
+        ② 炸板 25→18，封板率 66.7%→<b style="color:#ff7875">76.0%</b>（5 日最高），炸板率 33.3%→24.0%，封板质量是 12-14 以来最好的一天。<br>
+        ③ 连板 8→11，晋级率 22.9%→22.0% 基本持平；但最高连板 <b style="color:#1fbf8f">4→3</b>——昨日 4 板首开股份今日 +6.59% 未涨停（断板），国光电器、汇源通信接棒 3 板，属“<b style="color:#d4a017">厚度增加、高度下降</b>”的高低切换，而非全面加速。<br>
+        ④ 指数：上证 +0.10%、科创50 +0.28% 红盘，但深成指 -0.84%、创业板指 -1.19%、全A -0.68%；上涨 1631 / 下跌 3726，赚钱效应仅 <b style="color:#1fbf8f">29.2%</b>。海南自贸区 +4.77% 与人形机器人 -2.05% 形成强烈对照，属存量资金搬家。<br>
+        ⑤ 隐忧：两市成交 1.35 万亿，环比缩量 48 亿（-0.4%），<b style="color:#d4a017">没有增量资金</b>；跌停 20 家绝对数仍偏高；海南 9 家涨停全部为首板（海马汽车 5天3板、连续涨停天数仍为 1），<b style="color:#d4a017">主线宽度强、接力高度缺</b>。
+      </div>
+      <div style="margin-top:8px;font-size:11.5px;color:#8b949e">
+        <b style="color:#6cb6ff">反面情形（若 12-21 证伪）：</b>若国光电器低开断板、跌停回升至 25 家以上或涨停跌破 40 家，则今日仅为修复中继，按“退回退潮”处理，全池降为观察。<br>
+        <b style="color:#6cb6ff">操作映射：</b>发酵初期只做“主线前排 + 2板强封核心”，放弃高位机器人补跌股与海南弱封跟风；总仓 ≤5 成、单票 ≤1.5 成，竞价不达标宁可空仓。
+      </div>
+    </div>
+  </div>
+
+  <!-- ③ 题材强度榜 -->
+  <div class="sec">
+    <div class="sec-t">③ 题材强度榜（涨停家数 + 板块指数涨跌）</div>
+    <div class="card">
+      <table>
+        <tr><th>题材（按涨停原因主归因 · 含叠加 · 非ST）</th><th>涨停家数</th><th>板块涨幅</th><th>强度判断</th></tr>
+        <tr><td class="nm">海南自贸港 / 海南自贸区</td><td class="up">9</td><td class="up">海南自贸区 +4.77%<br><span class="mini">24涨/6跌 · 成交98.6亿</span></td><td><span class="tag">主线核心</span>家数第一、指数唯一大涨；但 9 只全为首板，无 2 板接力</td></tr>
+        <tr><td class="nm">半导体 / 存储 / 设备</td><td class="up">8</td><td class="up">半导体设备 +0.34%<br><span class="mini">存储芯片 -1.03%</span></td><td><span class="tag2">次强</span>设备抗跌、存储分化；诚邦股份 9天5板、康强电子封单 1.06 亿</td></tr>
+        <tr><td class="nm">人形机器人 / 机器人</td><td>8</td><td class="down">人形机器人 -2.05%</td><td><span class="tag3">高位退潮</span>指数领跌、北特科技跌停；低位茂硕/海能达/粤宏远等叠加补涨，不做板块整体</td></tr>
+        <tr><td class="nm">大消费 / 旅游零售</td><td>7</td><td>—</td><td><span class="tag3">轮动分支</span>峨眉山A、西安饮食（10天7板）、国光连锁等；无 2 板，偏个股行情</td></tr>
+        <tr><td class="nm">量子科技 / 数据安全</td><td>3</td><td class="down">量子科技 -1.09%</td><td>局部活跃：海能达 2 板一字，东信和平、电子城（7天4板）跟涨；指数弱，只看海能达</td></tr>
+        <tr><td class="nm">算力 / 数据要素</td><td>6</td><td class="down">东数西算(算力) -1.25%</td><td>分化：太极股份 2 板但开板 2 次、封流比 0.39%；荣联科技/中创环保换手 39%/18%，承接不稳</td></tr>
+        <tr><td class="nm">电力 / 核电 / 绿电</td><td>5</td><td>—</td><td>低位防守：华电辽能、梅雁吉祥、大连热电（6天4板、开板 11 次）；不接力</td></tr>
+        <tr><td class="nm">ST 板块</td><td>7</td><td>—</td><td><span class="tag3">剔除</span>*ST宝馨 2 板、*ST春兴等 7 只；退市风险，不纳入票池</td></tr>
+      </table>
+      <div style="margin-top:11px;font-size:11.5px;color:#8b949e">
+        <b style="color:#d4a017">今日最强主线：海南自贸港（9 家涨停 + 指数 +4.77%，超额 +5.45pct）</b><br>
+        逻辑：12-18 是海南自贸港全岛封关运作满一年；12-17 国家移民管理局发布 6 项出入境便利化政策，新增 20 国免签（首批 4 项自 12-18 实施）。海口海关数据显示，封关以来至 11 月，海南外贸进出口 3585.1 亿元、同比 +40.5%，离岛免税购物 315.9 亿元、同比 +9.9%，“零关税”综合享惠货值 386.4 亿元、同比 +34.2%、享惠面 78.9%。资金围绕免税消费、航运物流、本地医药、旅游客运集中发酵。<br>
+        龙头梯队：<b>海马汽车</b>（5天3板 · 09:55 · 0开板 · 封单0.65亿，板块高度标）→ <b>海汽集团</b>（09:30 一字 · 0开板 · 封单0.51亿）→ <b>海南发展</b>（09:32 · 0开板 · 封单0.81亿）→ <b>海峡股份</b>（09:51 · 0开板 · 0.47亿）→ <b>凯撒旅业</b>（09:31 · 2开板 · 0.98亿/封流2.18%）→ <b>康芝药业</b>（20cm · 09:52 · 1开板 · 封单0.08亿）→ 双成药业 / 海南海药 / 欣龙控股（欣龙开板 11 次）。<br>
+        隐忧：<b>9 只全部为首板，无 2 板</b>，海马汽车也是 5天3板后的首板；封关周年是“利好兑现节点”，康芝药业、海南海药封单偏薄（0.08亿/0.31亿）；周一分化只做海马汽车、海汽集团、海南发展前排，跟风不追。<br>
+        次强半导体：8 家涨停，半导体设备 +0.34%、存储芯片 -1.03%。高度看 <b>诚邦股份</b>（9天5板 · 13:46 首板 · 0开板 · 0.82亿/封流2.17%），强度看 <b>康强电子</b>（10:13 · 1开板 · 1.06亿/封流1.29% · 成交17.45亿）；至纯科技、百傲化学、圣晖集成构成设备/洁净室分支。机器人高位退潮（人形机器人 -2.05%），仅做低位强封叠加，不做板块整体。
+      </div>
+    </div>
+  </div>
+
+  <!-- ④ 连板梯队 -->
+  <div class="sec">
+    <div class="sec-t">④ 连板梯队（连续涨停 11 只，首板 46 只）</div>
+    <div class="card">
+      <table>
+        <tr><th>高度</th><th>代码</th><th>名称</th><th>主线</th><th>封单</th><th>封流比</th><th>首封</th><th>开板</th><th>换手</th><th>流通市值</th></tr>
+        <tr><td class="up">3板</td><td class="cd">002045</td><td class="nm">国光电器</td><td>AI智能硬件 / 端侧AI / 股权激励</td><td>0.35亿</td><td class="down">0.46%</td><td>09:30</td><td>0</td><td>12.12%</td><td>75.6亿</td></tr>
+        <tr><td class="up">3板</td><td class="cd">000586</td><td class="nm">汇源通信</td><td>光纤 / 电力光缆</td><td>0.24亿</td><td>1.02%</td><td>09:30</td><td class="up">5</td><td class="up">24.96%</td><td>23.7亿</td></tr>
+        <tr><td>2板</td><td class="cd">002660</td><td class="nm">茂硕电源</td><td>机器人电源 / 国资无偿划转 / 消费电子</td><td class="up">3.35亿</td><td class="up">12.04%</td><td>09:30</td><td>0</td><td>5.16%</td><td>27.8亿</td></tr>
+        <tr><td>2板</td><td class="cd">002583</td><td class="nm">海能达</td><td>量子科技 / 应急通信 / AI专网 / 机器人</td><td class="up">2.97亿</td><td class="up">2.26%</td><td>09:30</td><td>0</td><td>1.70%</td><td>131.5亿</td></tr>
+        <tr><td>2板</td><td class="cd">002724</td><td class="nm">海洋王</td><td>专业照明 / 海洋工程 / 军工 / “羊”字辈</td><td>0.93亿</td><td>1.41%</td><td>09:37</td><td>0</td><td>10.90%</td><td>65.7亿</td></tr>
+        <tr><td>2板</td><td class="cd">001317</td><td class="nm">三羊马</td><td>汽车物流 / “羊”字辈 / 三季报扭亏</td><td>0.79亿</td><td>2.05%</td><td>10:24</td><td>0</td><td>13.49%</td><td>38.4亿</td></tr>
+        <tr><td>2板</td><td class="cd">000573</td><td class="nm">粤宏远A</td><td>人形机器人 / 精密传动 / 地产</td><td>0.46亿</td><td>1.43%</td><td>09:30</td><td class="up">4</td><td>12.60%</td><td>32.2亿</td></tr>
+        <tr><td>2板</td><td class="cd">002368</td><td class="nm">太极股份</td><td>算力网 / 数据安全 / 国资云</td><td>0.35亿</td><td class="down">0.39%</td><td>10:50</td><td>2</td><td>10.94%</td><td>89.0亿</td></tr>
+        <tr><td>2板</td><td class="cd">000881</td><td class="nm">中广核技</td><td>核电材料 / 质子治疗 / 央企</td><td>0.28亿</td><td class="down">0.44%</td><td>09:30</td><td>1</td><td>5.57%</td><td>63.0亿</td></tr>
+        <tr><td>2板</td><td class="cd">603578</td><td class="nm">三星新材</td><td>光伏玻璃 / 低温储藏玻璃</td><td>0.19亿</td><td>1.20%</td><td>09:48</td><td class="up">8</td><td>11.52%</td><td>16.1亿</td></tr>
+        <tr><td>2板</td><td class="cd">002514</td><td class="nm">*ST宝馨</td><td>人形机器人 / ST</td><td>0.06亿</td><td>0.60%</td><td>09:31</td><td>1</td><td>2.13%</td><td>10.1亿</td></tr>
+      </table>
+      <div class="mini" style="margin-top:8px">备注：汇源通信虽为 3 板，但开板 5 次、14:49 才最终回封、换手 24.96%，属烂板；国光电器 3 板零开板但封单仅 0.35 亿、封流比 0.46%。首开股份（昨日 4 板）今日 +6.59% 未涨停，4 板空间标断板。封流比＝封单/流通市值。</div>
+    </div>
+  </div>
+
+  <!-- ⑤ 票池 -->
+  <div class="sec">
+    <div class="sec-t">⑤ 次日打板候选票池（连板龙头为主 · 4只）</div>
+    <div class="pool">
+      <div class="pk a">
+        <div class="pk-h"><div><div class="pk-n">国光电器</div><div class="pk-c">002045.SZ · 13.46 元</div></div><div class="pk-rank">① 3板 · 空间标</div></div>
+        <div class="pk-meta"><span class="kv">封单 <b>0.35亿</b></span><span class="kv">封流比 <b>0.46%</b></span><span class="kv">首封 <b>09:30</b></span><span class="kv">开板 <b>0</b></span><span class="kv">换手 <b>12.12%</b></span></div>
+        <div class="pk-l"><b>主线</b>AI智能硬件 ＋ 端侧AI ＋ 智能音箱 ＋ 股权激励</div>
+        <div class="pk-l"><b>逻辑</b>全市场并列最高 3 板（3天3板），2 进 3 成功；09:30 封板、全天零开板，放量换手 12.12%、成交 9.17 亿，筹码充分换手；是判断本轮修复能否打开 4 板空间的“总锚”。</div>
+        <div class="pk-l"><b>关注</b>竞价高开 ≥ +4% 或一字；竞价封单 ≥ 0.50 亿（今日仅 0.35 亿，要求增量）；开盘 30 分钟不有效跌破分时均线；另 3 板汇源通信不得低开超过 -3%；端侧AI 需 ≥2 只红盘。</div>
+        <div class="pk-l risk"><b>风险</b>封单/流通仅 0.46%，今日成交 9.17 亿、换手 12.12%，获利盘厚重；3 进 4 需要增量资金，缩量环境下成功率打折；一旦断板，空间高度回落至 2 板，全池降级。</div>
+      </div>
+
+      <div class="pk a">
+        <div class="pk-h"><div><div class="pk-n">茂硕电源</div><div class="pk-c">002660.SZ · 8.02 元</div></div><div class="pk-rank">② 2板 · 封单王</div></div>
+        <div class="pk-meta"><span class="kv">封单 <b>3.35亿</b></span><span class="kv">封流比 <b>12.04%</b></span><span class="kv">首封 <b>09:30</b></span><span class="kv">开板 <b>0</b></span><span class="kv">换手 <b>5.16%</b></span></div>
+        <div class="pk-l"><b>主线</b>机器人电源 ＋ 国资无偿划转 ＋ LED驱动电源 ＋ 消费电子</div>
+        <div class="pk-l"><b>逻辑</b>全市场封单第一：封单 3.35 亿、封流比 12.04%、封成比 233.7；09:30 秒板、零开板，流通市值仅 27.8 亿，2 板中封板质量最强；国资无偿划转叠加机器人电源，兼具低价（8.02 元）与低市值弹性。</div>
+        <div class="pk-l"><b>关注</b>竞价高开 ≥ +5% 或一字；竞价封单 ≥ 2.35 亿（今日 70%）；人形机器人指数必须止跌（今日 -2.05%）；若一字封单 &lt;1.5 亿或开板后换手 &gt;10%，放弃。</div>
+        <div class="pk-l risk"><b>风险</b>封单过大、筹码断层，次日一字后兑现压力集中；机器人板块高位退潮（北特科技跌停），缺少板块共振；今日换手仅 5.16%，一旦开板抛压会集中释放。</div>
+      </div>
+
+      <div class="pk b">
+        <div class="pk-h"><div><div class="pk-n">海能达</div><div class="pk-c">002583.SZ · 10.25 元</div></div><div class="pk-rank b">③ 2板 · 一字锁仓</div></div>
+        <div class="pk-meta"><span class="kv">封单 <b>2.97亿</b></span><span class="kv">封流比 <b>2.26%</b></span><span class="kv">首封 <b>09:30</b></span><span class="kv">开板 <b>0</b></span><span class="kv">换手 <b>1.70%</b></span></div>
+        <div class="pk-l"><b>主线</b>量子科技 ＋ 应急通信 ＋ AI专网 ＋ 机器人</div>
+        <div class="pk-l"><b>逻辑</b>2 板一字 / 缩量，零开板；封单 2.97 亿、封流比 2.26%、封成比 132.8；量子科技 + 应急通信 + AI 专网多题材叠加，131.5 亿流通盘仍能锁仓，说明大资金认可度高。</div>
+        <div class="pk-l"><b>关注</b>竞价高开 ≥ +3% 或一字；竞价封单 ≥ 2.08 亿（今日 70%）；量子科技 / 通信方向需 ≥2 只红盘；开板后换手 &gt;10% 不追。</div>
+        <div class="pk-l risk"><b>风险</b>131.5 亿大流通盘，2 进 3 需要更大资金；量子科技 -1.09%、机器人 -2.05%，板块并不共振；一字缩量获利盘未消化，开板易放量。</div>
+      </div>
+
+      <div class="pk b">
+        <div class="pk-h"><div><div class="pk-n">海洋王</div><div class="pk-c">002724.SZ · 11.59 元</div></div><div class="pk-rank b">④ 2板 · 早盘换手</div></div>
+        <div class="pk-meta"><span class="kv">封单 <b>0.93亿</b></span><span class="kv">封流比 <b>1.41%</b></span><span class="kv">首封 <b>09:37</b></span><span class="kv">开板 <b>0</b></span><span class="kv">换手 <b>10.90%</b></span></div>
+        <div class="pk-l"><b>主线</b>专业照明 ＋ 海洋工程照明 ＋ 军工 / 无人机 ＋ “羊”字辈</div>
+        <div class="pk-l"><b>逻辑</b>2 板，09:37 早盘封板、零开板；换手 10.90%、成交 6.97 亿，封单 0.93 亿 / 封流比 1.41%；早盘主动板、承接充分，是 2 板中换手结构较健康的品种。</div>
+        <div class="pk-l"><b>关注</b>竞价高开 ≥ +3%；竞价封单 ≥ 0.65 亿（今日 70%）；军工 / 无人机 / 照明需 ≥2 只红盘；只做开盘 30 分钟内放量换手后的回封板。</div>
+        <div class="pk-l risk"><b>风险</b>题材属分支（军工照明 + 名称炒作），非今日主线；65.7 亿流通盘、10.90% 换手，2 进 3 需继续放量；名称/情绪属性强于基本面，退潮时回撤快。</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:11px;font-size:11.5px;color:#8b949e">
+      <b style="color:#d4a017">备选观察：</b>三羊马（2板 · 封流2.05% · 零开板 · 10:24 · 44.96元高价，只做放量换手板）｜太极股份（2板 · 算力/数据安全 · 2开板 · 封流0.39%）｜中广核技（2板 · 核电 · 13:07回封 · 封流0.44%）｜凯撒旅业（海南首板 · 封单0.98亿/封流2.18% 但2开板）<br>
+      <b style="color:#ff7875">剔除名单：</b>汇源通信（3板但5开板 · 14:49尾盘回封 · 换手24.96%）｜粤宏远A（4开板）｜三星新材（8开板）｜*ST宝馨（ST）｜康芝药业（20cm但封单0.08亿/封流0.32%）｜欣龙控股（11开板）｜大连热电（11开板/封流0.15%）｜利尔化学（封单0.02亿/封流0.02%）
+    </div>
+  </div>
+
+  <!-- ⑥ 竞价验证清单 -->
+  <div class="sec">
+    <div class="sec-t">⑥ 次日（12-21 周一）竞价验证清单</div>
+    <div class="card">
+      <ul class="chk">
+        <li><span class="num">1</span><div><b>核心票高开幅度</b>：国光电器（3板空间标）≥ +4% 或一字最佳；茂硕电源 ≥ +5%；海能达 ≥ +3%；海洋王 ≥ +3%。<span class="note">国光电器若平开或低开 → 3板空间标确认断板，全池降为观察，当日不出手。</span></div></li>
+        <li><span class="num">2</span><div><b>封单匹配度</b>：国光电器 ≥ 0.50 亿（今日仅 0.35 亿，要求增量）；茂硕电源 ≥ 2.35 亿；海能达 ≥ 2.08 亿；海洋王 ≥ 0.65 亿（均按今日 70% 折算，国光从严）。<span class="note">封流比 ≥2% 为强（茂硕 12.04%、海能达 2.26%），1%-2% 中性（海洋王 1.41%），&lt;1% 偏弱（国光 0.46%）；封单缩水立即放弃。</span></div></li>
+        <li><span class="num">3</span><div><b>跌停家数是否收敛</b>：今日 20 家，开盘 30 分钟 ≤ 12 家 → 修复延续；若仍 ≥ 20 家 → 修复失败，只留核心 1 只或空仓。<span class="note">跌停 42→36→24→20 已连续 3 日收敛，明日必须继续下行才算有效；若回升至 25 家以上，按退潮处理。</span></div></li>
+        <li><span class="num">4</span><div><b>板块共振</b>：海南自贸区指数开盘 30 分钟 ≥ +2%、海南涨停 ≥ 5 家且出现 2 板（海马汽车 / 海汽集团 / 海南发展）；半导体设备 ≥ +1% 且存储芯片转红；人形机器人指数止跌（≥0），茂硕电源 / 海能达不能独红；海洋王需军工 / 无人机 ≥2 只红盘。<span class="note">只有国光电器独红、海南冲高回落 = 独木难支，仓位砍半或空仓。</span></div></li>
+        <li><span class="num">5</span><div><b>指数方向与量能</b>：上证守住 3600；创业板指守住 2300；两市成交需 ≥ 1.35 万亿（今日 1.3465 万亿）。<span class="note">若创业板指再跌超 1% 且成交跌破 1.30 万亿，打板容错率急剧下降，只做前排、不出手跟风。</span></div></li>
+        <li><span class="num">6</span><div><b>开盘强度总闸</b>：10:30 前涨停 ≥ 30 家且跌停 ≤ 10 家 → 发酵确认，可正常参与（总仓 ≤5 成）；若 10:30 前涨停 &lt; 20 家或跌停 ≥ 20 家，一律空仓。<span class="note">发酵初期最忌“竞价追高”，出手次数控制在 2 次以内，只做前三只。</span></div></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ⑦ 交易纪律 -->
+  <div class="sec">
+    <div class="sec-t">⑦ 交易纪律</div>
+    <div class="rules">
+      <div class="rule keep"><b>只做主线核心</b>海南前排（海马汽车 / 海汽集团 / 海南发展）＋ 半导体设备/存储（诚邦股份 / 康强电子 / 至纯科技）＋ 2板强封（茂硕电源 / 海能达 / 海洋王）；不碰高位机器人补跌、ST、海南弱封 20cm。</div>
+      <div class="rule stop"><b>仓位上限 5 成</b>发酵初期但指数分化，总仓位 ≤5 成，单票 ≤1.5 成，最多同时持 2 只，4 只不同时上。</div>
+      <div class="rule stop"><b>止损纪律</b>打板未封、次日低开 -3% 以上直接离场；买入后跌破成本 -3% 无条件止损，不留隔夜幻想。</div>
+      <div class="rule"><b>不接烂板</b>开板 ≥3 次、封流比 &lt;0.5%、14:30 后首封一律排除 —— 汇源通信、粤宏远A、三星新材已剔除。</div>
+      <div class="rule"><b>只打主动板</b>国光电器只做高开秒板 / 回封；茂硕电源、海能达一字不排板，开板换手 &gt;10% 不追；海洋王只做早盘 30 分钟放量换手后的回封。</div>
+      <div class="rule stop"><b>总闸门</b>若国光电器断板、10:30 前涨停 &lt;20 家、或跌停 ≥20 家，全池作废，当日只观察不操作。</div>
+    </div>
+  </div>
+
+  <!-- ⑧ 一进二票池 -->
+  <div class="sec">
+    <div class="sec-t">⑧ 次日一进二票池（标准 v2 · 首板进阶 · 4只）</div>
+    <div class="card">
+      <table>
+        <tr><th>维度</th><th>硬门槛（同时满足才入池）</th><th>优先级加分</th></tr>
+        <tr><td class="nm">没大涨过</td><td>近 60 日涨幅 ≤ +10%、近 20 日 ≤ +15%、近 5 日 ≤ +12%</td><td>60 日为负且 20 日 &lt; +8%</td></tr>
+        <tr><td class="nm">市值低</td><td>流通市值 8–40 亿</td><td>流通 ≤ 15 亿（弹性最强）</td></tr>
+        <tr><td class="nm">爆发力强</td><td>换手 ≥ 5%、成交额 ≥ 0.8 亿、封单 ≥ 2000 万、封流比 ≥ 1%、开板 ≤ 2 次</td><td>封流比 ≥ 2.5% 或 早盘 10:00 前首封且零开板</td></tr>
+        <tr><td class="nm">上涨空间大</td><td>股价距近一年最高价 ≥ +35%</td><td>≥ +60%，或股价 &lt; 12 元</td></tr>
+      </table>
+      <div class="mini" style="margin-top:9px;line-height:1.9">
+        <b style="color:#ff7875">硬性剔除：</b>20 日涨幅 &gt; 15%（已透支）｜流通 &gt; 40 亿（太重抬不动）｜换手 &lt; 4%（承接不足）｜封流比 &lt; 1%（封不牢）｜14:00 后首封尾盘板｜ST / 退市风险｜近一年涨停 0 次（无股性）<br>
+        <b style="color:#d4a017">筛选结论：</b>今日 46 只首板，严格 v2 全部硬门槛仅 <b style="color:#ff7875">龙洲股份 1 只</b>通过；以下 4 只为“放宽观察池”，未过项已逐只标注，不硬凑。
+      </div>
+    </div>
+    <div class="card" style="margin-top:11px">
+      <table>
+        <tr><th>代码</th><th>名称</th><th>主线</th><th>流通</th><th>5日/20日/60日</th><th>换手</th><th>封单(封流比)</th><th>首封/开板</th><th>距一年高</th><th>一进二逻辑与未过项</th></tr>
+        <tr><td class="cd">002682</td><td class="nm">龙洲股份</td><td>排水机器人 / 宁德换电 / 沥青物流 / 龙岩国资</td><td class="up">23.3亿</td><td>+6.1% / +8.6% / -18.3%</td><td>5.68%</td><td>0.32亿(1.36%)</td><td>09:56 / 1</td><td class="up">+154%</td><td>v2 全部硬门槛通过；4.15 元低价、60 日 -18.3% 低位、一年高 10.53 元；成交 1.30 亿刚过 0.8 亿门槛，封单 0.32 亿偏薄，只做放量确认</td></tr>
+        <tr><td class="cd">002696</td><td class="nm">百洋股份</td><td>水产加工 / 鱼粉涨价 / 青岛国资 / “羊”字辈</td><td class="up">24.3亿</td><td>-6.4% / +9.0% / +11.2%</td><td>14.98%</td><td>0.32亿(1.32%)</td><td>09:51 / 0</td><td class="up">+78%</td><td>换手 14.98%、零开板、封流 1.32%，7.27 元低价；未过项：60 日 +11.2%，仅超 +10% 门槛 1.2pct，列为观察级</td></tr>
+        <tr><td class="cd">603668</td><td class="nm">天马科技</td><td>鳗苗配额 / 鳗鱼全产业链 / 饲料</td><td class="up">25.7亿</td><td>+3.0% / -5.2% / -60.1%</td><td>2.85%</td><td>0.46亿(1.81%)</td><td>09:38 / 0</td><td class="up">+242%</td><td>60 日 -60.1% 极低位、一年高 17.39 元、空间 +242% 最大、封流 1.81%、09:38 零开板；未过项：换手 2.85%&lt;5%、成交 0.72 亿&lt;0.8 亿，只做放量确认</td></tr>
+        <tr><td class="cd">603069</td><td class="nm">海汽集团</td><td>海南国资 / 免税重组 / 道路客运</td><td class="up">37.2亿</td><td>+6.3% / +18.6% / -11.6%</td><td>1.36%</td><td>0.51亿(1.36%)</td><td>09:30 / 0</td><td class="up">+168%</td><td>海南主线 09:30 一字、零开板，封单 0.51 亿/封流 1.36%，一年高 31.58 元；未过项：换手 1.36%、成交 0.50 亿未达门槛，20 日 +18.6% 超 +15%，只做海南 2 板确认、不排一字</td></tr>
+      </table>
+      <div class="mini" style="margin-top:8px">分化日一进二成功率约 20%：竞价高开 ≥ +3% 才参与、平开或低开一律放弃；单只 ≤1 成，优先龙洲股份 / 百洋股份，天马科技 / 海汽集团仅在放量或海南出现 2 板时试仓。</div>
+    </div>
+  </div>
+
+  <div class="foot">
+    数据来源：同花顺问财 · 数据日期 2026-12-18（周五收盘）· 涨停 57 家 / 跌停 20 家 / 炸板 18 家 / 封板率 76.0% / 连板 11 家 / 两市成交 1.35 万亿 · 同花顺全A -0.68%。<br>
+    今日为 2026-12-20（周日）非交易日，页面采用最近交易日 12-18 收盘数据，面向下一交易日 12-21（周一）；非交易日无新增盘中数据。<br>
+    本页面为量化复盘与交易计划参考，所有标的与价位不构成任何投资建议，据此操作风险自担。<br>
+    生成时间：2026-12-20 18:32（收盘后选票流程）· 固定模板版本：2026-12-10
+  </div>
+</div>
+</body>
+</html>
