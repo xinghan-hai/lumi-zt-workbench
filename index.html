@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>打板工作台 · 在线看板</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:#0d1117;color:#c9d1d9;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px}
+  [hidden]{display:none!important}
+  .topbar{
+    min-height:72px;background:#161b22;border-bottom:1px solid #21262d;
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+    padding:10px 16px;position:sticky;top:0;z-index:10;
+  }
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand-mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#d4a017,#ff7875);display:flex;align-items:center;justify-content:center;color:#0d1117;font-weight:800;font-size:15px;flex:0 0 auto}
+  .brand-text{min-width:0}
+  .title{font-size:15px;font-weight:700;color:#f0f6fc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub{font-size:11px;color:#7d8590;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  button,select{background:#0d1117;color:#c9d1d9;border:1px solid #30363d;border-radius:6px;padding:7px 10px;font-size:12px;font-family:inherit;cursor:pointer;outline:none}
+  button:hover,select:hover{border-color:#d4a017;color:#f0f6fc}
+  button:active{transform:translateY(1px)}
+  #autoBtn{display:flex;align-items:center;gap:6px}
+  #autoBtn .live-dot{width:7px;height:7px;border-radius:50%;background:#6e7681;display:inline-block}
+  #autoBtn.on{border-color:rgba(255,77,79,.55);color:#ff7875;background:rgba(255,77,79,.08)}
+  #autoBtn.on .live-dot{background:#ff4d4f;box-shadow:0 0 0 3px rgba(255,77,79,.15)}
+  #autoBtn b{font-weight:600;color:inherit}
+  select{min-width:150px;max-width:230px}
+  iframe{display:block;width:100%;height:calc(100vh - 72px);border:0;background:#0d1117}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(10px);background:#161b22;border:1px solid #30363d;color:#e6edf3;border-radius:8px;padding:9px 14px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:30}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .lock{position:fixed;inset:0;z-index:50;background:#0d1117;display:flex;align-items:center;justify-content:center;padding:20px}
+  .lock-card{width:100%;max-width:380px;background:#161b22;border:1px solid #21262d;border-radius:12px;padding:26px 24px;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+  .lock-mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#d4a017,#ff7875);display:flex;align-items:center;justify-content:center;color:#0d1117;font-weight:800;font-size:18px;margin-bottom:14px}
+  .lock h2{font-size:18px;color:#f0f6fc;margin-bottom:6px}
+  .lock-sub{font-size:12px;color:#7d8590;line-height:1.7;margin-bottom:16px}
+  .lock-msg{font-size:12px;color:#ff7875;background:rgba(255,77,79,.08);border:1px solid rgba(255,77,79,.35);border-radius:6px;padding:8px 10px;margin-bottom:12px;display:none}
+  .lock label{display:block;font-size:11px;color:#8b949e;margin-bottom:6px}
+  .lock input{width:100%;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;font-size:15px;padding:10px 12px;outline:none;letter-spacing:1px}
+  .lock input:focus{border-color:#d4a017}
+  .lock button{width:100%;margin-top:12px;background:#d4a017;border:0;border-radius:6px;color:#0d1117;font-weight:700;font-size:13px;padding:10px 12px;cursor:pointer}
+  .lock button:disabled{opacity:.6;cursor:wait}
+  .lock-foot{margin-top:14px;font-size:10.5px;color:#6e7681;line-height:1.7}
+
+  @media (max-width:720px){
+    .topbar{align-items:flex-start;flex-direction:column;gap:8px;padding:10px 12px}
+    .controls{width:100%;justify-content:flex-start}
+    select{flex:1;min-width:130px}
+    iframe{height:calc(100vh - 118px)}
+  }
+</style>
+</head>
+<body>
+
+<div class="lock" id="lockScreen">
+  <div class="lock-card">
+    <div class="lock-mark">板</div>
+    <h2>打板工作台 · 访问验证</h2>
+    <div class="lock-sub">该看板已加密，请输入访问码。验证通过后，本机保留 30 天访问凭证。</div>
+    <div class="lock-msg" id="lockMsg"></div>
+    <form id="unlockForm">
+      <label for="passInput">访问码</label>
+      <input id="passInput" type="password" autocomplete="current-password" autofocus required placeholder="请输入访问码">
+      <button id="unlockBtn" type="submit">进入看板</button>
+    </form>
+    <div class="lock-foot">仅供复盘与交易计划参考，不构成投资建议。</div>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">板</div>
+      <div class="brand-text">
+        <div class="title">打板工作台 · 在线看板</div>
+        <div class="sub" id="status">正在读取最新版本…</div>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="refreshBtn" type="button">刷新</button>
+      <button id="autoBtn" class="on" type="button" aria-pressed="true"><span class="live-dot"></span>自动刷新 <b>5s</b></button>
+      <select id="reportSelect" aria-label="往期报告"><option value="latest">最新一期</option></select>
+      <button id="copyBtn" type="button">复制链接</button>
+      <button id="lockBtn" type="button">锁定</button>
+    </div>
+  </header>
+  <iframe id="viewer" title="打板工作台最新一期"></iframe>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  var STORE_KEY = 'zt_gate_v1';
+  var AUTO_MS = 5000;
+  var lockScreen = document.getElementById('lockScreen');
+  var lockMsg = document.getElementById('lockMsg');
+  var unlockForm = document.getElementById('unlockForm');
+  var passInput = document.getElementById('passInput');
+  var unlockBtn = document.getElementById('unlockBtn');
+  var app = document.getElementById('app');
+  var viewer = document.getElementById('viewer');
+  var statusEl = document.getElementById('status');
+  var select = document.getElementById('reportSelect');
+  var autoBtn = document.getElementById('autoBtn');
+  var refreshBtn = document.getElementById('refreshBtn');
+  var copyBtn = document.getElementById('copyBtn');
+  var lockBtn = document.getElementById('lockBtn');
+  var toastEl = document.getElementById('toast');
+
+  var cryptoKey = null;
+  var manifest = null;
+  var currentVersion = null;
+  var currentView = 'latest';
+  var accessCode = '';
+  var auto = true;
+  var timer = null;
+
+  function showToast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    window.setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
+  }
+
+  function showLockError(text) {
+    lockMsg.textContent = text;
+    lockMsg.style.display = text ? 'block' : 'none';
+  }
+
+  function setUnlockBusy(busy) {
+    unlockBtn.disabled = busy;
+    unlockBtn.textContent = busy ? '验证中…' : '进入看板';
+  }
+
+  function readStoredCode() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+      if (saved && saved.code && saved.exp > Date.now()) return saved.code;
+    } catch (e) {}
+    return '';
+  }
+
+  function storeCode(code) {
+    localStorage.setItem(STORE_KEY, JSON.stringify({ code: code, exp: Date.now() + 30 * 864e5 }));
+  }
+
+  function clearStoredCode() {
+    localStorage.removeItem(STORE_KEY);
+  }
+
+  function b64ToBytes(value) {
+    var bin = atob(String(value).trim());
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function fetchJson(path) {
+    var res = await fetch(path + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  }
+
+  async function deriveKey(code, config) {
+    var base = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(code),
+      'PBKDF2',
+      false,
+      ['deriveKey']
+    );
+    return crypto.subtle.deriveKey(
+      {
+        name: 'PBKDF2',
+        salt: b64ToBytes(config.salt),
+        iterations: config.iterations,
+        hash: 'SHA-256'
+      },
+      base,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['decrypt']
+    );
+  }
+
+  async function decryptWith(key, path) {
+    var res = await fetch(path + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    var raw = b64ToBytes(await res.text());
+    var iv = raw.slice(0, 12);
+    var cipher = raw.slice(12);
+    var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, cipher);
+    return new TextDecoder().decode(plain);
+  }
+
+  function formatDate(iso) {
+    return String(iso || '').slice(0, 16).replace('T', ' ');
+  }
+
+  function updateStatus() {
+    if (!manifest) return;
+    statusEl.textContent = '数据日期 ' + formatDate(manifest.updated).slice(0, 10) +
+      ' · 版本 ' + manifest.version + ' · 自动刷新 ' + (auto ? '5s' : '关');
+  }
+
+  function renderReports(m) {
+    var html = '<option value="latest">最新一期</option>';
+    (m.reports || []).forEach(function (r) {
+      html += '<option value="' + r.file + '">' + r.date + ' · ' + r.label + '</option>';
+    });
+    select.innerHTML = html;
+    select.value = 'latest';
+  }
+
+  function showHtml(html) {
+    viewer.srcdoc = html;
+  }
+
+  async function loadReport(path, isLatest) {
+    if (!cryptoKey) return;
+    try {
+      var html = await decryptWith(cryptoKey, path);
+      showHtml(html);
+      currentView = isLatest ? 'latest' : path;
+      updateStatus();
+    } catch (e) {
+      showToast('报告读取失败，请刷新重试');
+    }
+  }
+
+  async function unlock(code, silent) {
+    code = String(code || '').trim();
+    if (!code) {
+      if (!silent) showLockError('请输入访问码');
+      return false;
+    }
+    setUnlockBusy(true);
+    try {
+      var config = await fetchJson('crypto.json');
+      var key = await deriveKey(code, config);
+      var m = await fetchJson('manifest.json');
+      var html = await decryptWith(key, m.latest || 'data/latest.enc');
+
+      cryptoKey = key;
+      manifest = m;
+      currentVersion = m.version;
+      accessCode = code;
+      storeCode(code);
+      renderReports(m);
+      showHtml(html);
+
+      lockScreen.hidden = true;
+      app.hidden = false;
+      showLockError('');
+      updateStatus();
+      schedule();
+      history.replaceState(null, '', location.pathname);
+      return true;
+    } catch (e) {
+      if (silent) clearStoredCode();
+      showLockError('访问码不正确，或数据暂未更新');
+      return false;
+    } finally {
+      setUnlockBusy(false);
+    }
+  }
+
+  function schedule() {
+    if (timer) window.clearInterval(timer);
+    timer = null;
+    if (auto && cryptoKey) timer = window.setInterval(checkManifest, AUTO_MS);
+  }
+
+  async function checkManifest() {
+    if (!cryptoKey) return;
+    try {
+      var m = await fetchJson('manifest.json');
+      if (!currentVersion) currentVersion = m.version;
+      if (m.version !== currentVersion) {
+        currentVersion = m.version;
+        manifest = m;
+        renderReports(m);
+        if (currentView === 'latest') {
+          await loadReport(m.latest || 'data/latest.enc', true);
+          select.value = 'latest';
+          showToast('检测到新一期，已自动切换');
+        } else {
+          showToast('有新一期，可切换到“最新一期”');
+        }
+      }
+      updateStatus();
+    } catch (e) {
+      // 网络波动时保持当前页面
+    }
+  }
+
+  unlockForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    unlock(passInput.value, false);
+  });
+
+  autoBtn.addEventListener('click', function () {
+    auto = !auto;
+    autoBtn.classList.toggle('on', auto);
+    autoBtn.setAttribute('aria-pressed', auto ? 'true' : 'false');
+    autoBtn.innerHTML = '<span class="live-dot"></span>自动刷新 <b>' + (auto ? '5s' : '关') + '</b>';
+    schedule();
+    updateStatus();
+  });
+
+  refreshBtn.addEventListener('click', function () {
+    if (!manifest) return;
+    if (currentView === 'latest') loadReport(manifest.latest || 'data/latest.enc', true);
+    else loadReport(currentView, false);
+    showToast('已刷新');
+  });
+
+  select.addEventListener('change', function () {
+    if (!manifest) return;
+    if (select.value === 'latest') loadReport(manifest.latest || 'data/latest.enc', true);
+    else loadReport(select.value, false);
+  });
+
+  copyBtn.addEventListener('click', function () {
+    var url = location.origin + location.pathname;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { showToast('链接已复制，访问码请单独告知'); })
+        .catch(function () { window.prompt('复制链接', url); });
+    } else {
+      window.prompt('复制链接', url);
+    }
+  });
+
+  lockBtn.addEventListener('click', function () {
+    clearStoredCode();
+    cryptoKey = null;
+    manifest = null;
+    if (timer) window.clearInterval(timer);
+    timer = null;
+    viewer.removeAttribute('srcdoc');
+    app.hidden = true;
+    lockScreen.hidden = false;
+    passInput.value = '';
+    showLockError('');
+    passInput.focus();
+  });
+
+  var urlCode = new URLSearchParams(location.search).get('code');
+  if (urlCode) {
+    unlock(urlCode, true);
+  } else {
+    var savedCode = readStoredCode();
+    if (savedCode) unlock(savedCode, true);
+  }
+})();
+</script>
+</body>
+</html>

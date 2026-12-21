@@ -1,36 +1,45 @@
 # Lumi 打板工作台（lumi-zt-workbench）
 
-一个**零依赖、纯静态、可加访问码**的 A 股超短打板复盘在线看板。  
+一个**零依赖、纯静态、带访问码加密**的 A 股超短打板复盘在线看板。  
 页面采用深色金融终端风格，固定 8 段式结构，适合盘后复盘、次日打板计划与个人交易体系沉淀。
 
 > 仅用于复盘模板与前端展示，不构成任何投资建议。
 
+## 访问码怎么工作
+
+```text
+访问者打开 index.html
+        ↓
+输入访问码
+        ↓
+PBKDF2-SHA256 派生密钥 → AES-GCM 解密 data/latest.enc
+        ↓
+解密成功 → 渲染最新一期；失败 → 留在验证页
+```
+
+- 报告正文以 **AES-GCM 密文**保存在 `data/*.enc`，仓库里没有明文报告；
+- 访问码不写进仓库，只保存在本地加密脚本 `encrypt_zt_report.py` 中；
+- 验证成功后本机保存 30 天访问凭证；顶部「锁定」可立即清除；
+- 直接访问 `data/latest.enc` 只能拿到密文，无法还原报告；
+- `manifest.json` 只暴露版本号和报告日期，不包含正文。
+
+> 这是纯前端加密门禁，适合“不想让链接被随便转发”的轻量场景。若需要更强隔离，请把 GitHub 仓库设为 Private，并清理历史提交中的旧明文报告。
+
 ## 在线看板怎么工作
 
 ```text
-每日生成工作台 → public/latest.html
-                → public/reports/report-MMDD.html
-                → public/manifest.json（version + 1）
-                → 静态托管自动部署
-                → public/index.html 每 5 秒轮询 manifest.json
-                → 版本变化后 iframe 自动切换到最新一期
+每日生成工作台 → 加密为 data/latest.enc 与 data/report-MMDD.enc
+                → manifest.json version + 1
+                → git push
+                → GitHub Pages 自动部署
+                → index.html 每 5 秒轮询 manifest.json
+                → 版本变化后解密最新一期并自动切换
 ```
 
-- **固定链接**：`public/index.html` 是看板外壳，链接永远不变。
-- **自动刷新**：每 5 秒拉取 `manifest.json`，只有 `version` 变化时才重载 `latest.html`，不整页闪烁。
-- **往期回看**：`public/reports/` 保存历史版本，顶部下拉可切换。
-- **手动控制**：顶部提供「刷新」「自动刷新 5s」开关和「复制链接」。
-
-## 访问码门禁
-
-`functions/_middleware.js` 是 Cloudflare Pages Functions 中间件：
-
-- 访问 `?code=你的访问码` 后，验证通过会种一个 30 天 `HttpOnly` cookie；
-- 没有正确 cookie 时，所有路径（包括 `latest.html`、`manifest.json`、`reports/*`）都会返回 401 验证页；
-- 访问码与 cookie 盐从 Cloudflare 环境变量读取，**不要写进仓库**；
-- `public/_routes.json` 将 `/*` 全部纳入 Functions，避免静态文件绕过鉴权。
-
-> 这套门禁依赖 Cloudflare Pages Functions；直接打开 `public/index.html` 只能做本地预览，没有访问码校验。
+- **固定链接**：`index.html` 是看板外壳，链接永远不变；
+- **自动刷新**：每 5 秒检查 `manifest.json`，只有 `version` 变化才重新解密 `latest.enc`；
+- **往期回看**：`data/report-MMDD.enc` 保存历史密文，顶部下拉可切换；
+- **手动控制**：顶部提供「刷新」「自动刷新 5s」开关、「复制链接」「锁定」。
 
 ## 功能结构
 
@@ -45,60 +54,44 @@
 
 ## 本地预览
 
-无需安装依赖。因为使用了 `fetch` 读取 `manifest.json`，请通过本地静态服务器预览：
+无需安装依赖，通过本地静态服务器打开：
 
 ```bash
-python -m http.server 8000 --directory public
+python -m http.server 8000
 # 浏览器打开 http://localhost:8000
 ```
 
-直接双击 `public/index.html` 时 iframe 仍可显示，但浏览器通常禁止 `file://` 下的 `fetch`，自动刷新不可用。
+直接双击 `index.html` 时浏览器通常禁止 `file://` 下的 `fetch`，无法读取清单和解密。
 
 ## 目录结构
 
 ```text
 lumi-zt-workbench/
-├─ public/
-│  ├─ index.html                  # 在线看板外壳（顶栏 + iframe + 5s 轮询）
-│  ├─ latest.html                 # 最新一期完整工作台
-│  ├─ manifest.json               # 版本号、更新时间、往期报告清单
-│  ├─ _routes.json                # 让 Functions 覆盖所有路径
-│  └─ reports/
-│     ├─ report-1218.html         # 12-18 示例
-│     └─ report-1217.html         # 12-17 示例
-├─ functions/
-│  └─ _middleware.js              # Cloudflare Pages 访问码门禁
+├─ index.html                  # 看板外壳：验证页 + 顶栏 + iframe + 5s 轮询
+├─ manifest.json               # 版本号、更新时间、往期报告清单（无正文）
+├─ crypto.json                 # PBKDF2 盐与迭代次数
+├─ data/
+│  ├─ latest.enc               # 最新一期密文
+│  ├─ report-1218.enc          # 12-18 密文
+│  └─ report-1217.enc          # 12-17 密文
 ├─ README.md
 ├─ LICENSE
 └─ .gitignore
 ```
 
-## 部署到 Cloudflare Pages（带访问码）
+## 更换访问码
 
-1. 登录 Cloudflare，进入 **Workers & Pages → Create → Pages → Connect to Git**，授权 GitHub 并选择本仓库。
-2. 项目名可填 `lumi-zt-workbench`；**Build command 留空**，**Build output directory 填 `public`**。
-3. 在 **Settings → Environment variables** 添加两个 Secret：
-   - `ACCESS_CODE`：访问码，例如随机 12–20 位字符串；
-   - `COOKIE_SALT`：随机字符串，用于 cookie 哈希。
-4. 在 **Settings → Runtime → Fail open / closed** 选择 **Fail closed**，避免 Functions 额度耗尽时静态文件绕过鉴权。
-5. 重新部署后，分享链接：
-   `https://<项目名>.pages.dev/?code=<ACCESS_CODE>`
-   访问一次后会种 30 天 cookie，后续直接打开不带 code 的链接也能看。
+1. 修改本地脚本 `encrypt_zt_report.py` 中的 `PASSCODE`；
+2. 用新访问码重新加密 `data/latest.enc` 与全部 `data/report-*.enc`；
+3. 提交并推送后，旧访问码立即失效。
 
 ## 每日更新约定
 
-每日任务生成新的工作台 HTML 后，需要同步做三件事：
+每日任务生成新的工作台 HTML 后：
 
-1. 用当日报告覆盖 `public/latest.html`，并复制一份到 `public/reports/report-{MMDD}.html`；
-2. `public/manifest.json` 的 `version` 递增，`updated` 更新，并把新报告插入 `reports` 数组头部；
-3. 提交并推送到托管仓库，Cloudflare Pages 自动重新部署。
-
-## 自定义
-
-- 页面内所有数据均为静态示例，直接在 `public/latest.html` / `public/reports/*.html` 中替换文字即可。
-- 配色、间距、卡片、表格样式集中在每份报告的 `<style>` 中。
-- **访问码不要写进代码**，只放在 Cloudflare 环境变量里。
-- 如需接入实时行情，建议保持前端模板不变，另写数据脚本生成静态报告，避免把接口凭证写进页面。
+1. 用加密脚本生成 `data/latest.enc` 和 `data/report-{MMDD}.enc`；
+2. `manifest.json` 的 `version` 递增，`updated` 更新，新报告插入 `reports` 数组头部；
+3. 提交并推送到 GitHub，GitHub Pages 自动重新部署，在线看板 5 秒内切到最新一期。
 
 ## 示例数据与合规说明
 
@@ -109,11 +102,7 @@ lumi-zt-workbench/
 
 ## 贡献
 
-欢迎提交 Issue 或 Pull Request，建议包含：
-
-- 变更目的与效果说明；
-- 页面截图或关键 HTML 片段；
-- 不包含任何个人数据与密钥。
+欢迎提交 Issue 或 Pull Request，建议不包含任何个人数据与密钥。
 
 ## License
 

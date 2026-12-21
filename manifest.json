@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "updated": "2026-12-18T15:30:00+08:00",
+  "latest": "data/latest.enc",
+  "reports": [
+    {
+      "id": "20261218",
+      "date": "2026-12-18",
+      "label": "12-18 收盘后选票",
+      "file": "data/report-1218.enc",
+      "sourceHash": "a526b00e7ad6eeea8306ea129e715c2335bae7b6b0dd35e1590dc9f481cd6e08"
+    },
+    {
+      "id": "20261217",
+      "date": "2026-12-17",
+      "label": "12-17 收盘后选票",
+      "file": "data/report-1217.enc",
+      "sourceHash": "f7128b0b96749a709333698aec8252a7590c5fa8aa5f26593163e3c61b0bf818"
+    }
+  ]
+}
