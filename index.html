@@ -3,22 +3,27 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>打板工作台 · 在线看板</title>
+<title>盘前题材+盘后复盘（超短打板）</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
   body{background:#0d1117;color:#c9d1d9;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px}
   [hidden]{display:none!important}
+  #app{height:100vh;display:flex;flex-direction:column}
   .topbar{
-    min-height:72px;background:#161b22;border-bottom:1px solid #21262d;
-    display:flex;align-items:center;justify-content:space-between;gap:14px;
-    padding:10px 16px;position:sticky;top:0;z-index:10;
+    flex:0 0 auto;background:#161b22;border-bottom:1px solid #21262d;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    padding:10px 16px;position:relative;z-index:10;
   }
   .brand{display:flex;align-items:center;gap:10px;min-width:0}
   .brand-mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#d4a017,#ff7875);display:flex;align-items:center;justify-content:center;color:#0d1117;font-weight:800;font-size:15px;flex:0 0 auto}
   .brand-text{min-width:0}
-  .title{font-size:15px;font-weight:700;color:#f0f6fc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .sub{font-size:11px;color:#7d8590;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .title{font-size:14px;font-weight:700;color:#f0f6fc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px}
+  .sub{font-size:11px;color:#7d8590;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px}
+  .tabs{display:flex;gap:4px;background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:3px;flex:0 0 auto}
+  .tab{background:transparent;border:0;border-radius:6px;padding:7px 12px;color:#8b949e;font-weight:600;font-size:12.5px;font-family:inherit;cursor:pointer;white-space:nowrap}
+  .tab:hover{color:#e6edf3}
+  .tab.active{background:#d4a017;color:#0d1117}
   .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
   button,select{background:#0d1117;color:#c9d1d9;border:1px solid #30363d;border-radius:6px;padding:7px 10px;font-size:12px;font-family:inherit;cursor:pointer;outline:none}
   button:hover,select:hover{border-color:#d4a017;color:#f0f6fc}
@@ -29,14 +34,14 @@
   #autoBtn.on .live-dot{background:#ff4d4f;box-shadow:0 0 0 3px rgba(255,77,79,.15)}
   #autoBtn b{font-weight:600;color:inherit}
   select{min-width:150px;max-width:230px}
-  iframe{display:block;width:100%;height:calc(100vh - 72px);border:0;background:#0d1117}
+  iframe{flex:1 1 auto;display:block;width:100%;min-height:0;border:0;background:#0d1117}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(10px);background:#161b22;border:1px solid #30363d;color:#e6edf3;border-radius:8px;padding:9px 14px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:30}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   .lock{position:fixed;inset:0;z-index:50;background:#0d1117;display:flex;align-items:center;justify-content:center;padding:20px}
-  .lock-card{width:100%;max-width:380px;background:#161b22;border:1px solid #21262d;border-radius:12px;padding:26px 24px;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+  .lock-card{width:100%;max-width:390px;background:#161b22;border:1px solid #21262d;border-radius:12px;padding:26px 24px;box-shadow:0 18px 50px rgba(0,0,0,.4)}
   .lock-mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#d4a017,#ff7875);display:flex;align-items:center;justify-content:center;color:#0d1117;font-weight:800;font-size:18px;margin-bottom:14px}
-  .lock h2{font-size:18px;color:#f0f6fc;margin-bottom:6px}
+  .lock h2{font-size:17px;color:#f0f6fc;margin-bottom:6px;line-height:1.45}
   .lock-sub{font-size:12px;color:#7d8590;line-height:1.7;margin-bottom:16px}
   .lock-msg{font-size:12px;color:#ff7875;background:rgba(255,77,79,.08);border:1px solid rgba(255,77,79,.35);border-radius:6px;padding:8px 10px;margin-bottom:12px;display:none}
   .lock label{display:block;font-size:11px;color:#8b949e;margin-bottom:6px}
@@ -46,11 +51,11 @@
   .lock button:disabled{opacity:.6;cursor:wait}
   .lock-foot{margin-top:14px;font-size:10.5px;color:#6e7681;line-height:1.7}
 
-  @media (max-width:720px){
+  @media (max-width:900px){
     .topbar{align-items:flex-start;flex-direction:column;gap:8px;padding:10px 12px}
+    .title{max-width:calc(100vw - 90px)}
     .controls{width:100%;justify-content:flex-start}
     select{flex:1;min-width:130px}
-    iframe{height:calc(100vh - 118px)}
   }
 </style>
 </head>
@@ -59,7 +64,7 @@
 <div class="lock" id="lockScreen">
   <div class="lock-card">
     <div class="lock-mark">板</div>
-    <h2>打板工作台 · 访问验证</h2>
+    <h2>盘前题材+盘后复盘（超短打板）</h2>
     <div class="lock-sub">该看板已加密，请输入访问码。验证通过后，本机保留 30 天访问凭证。</div>
     <div class="lock-msg" id="lockMsg"></div>
     <form id="unlockForm">
@@ -76,10 +81,14 @@
     <div class="brand">
       <div class="brand-mark">板</div>
       <div class="brand-text">
-        <div class="title">打板工作台 · 在线看板</div>
+        <div class="title">盘前题材+盘后复盘（超短打板）</div>
         <div class="sub" id="status">正在读取最新版本…</div>
       </div>
     </div>
+    <nav class="tabs" aria-label="工作台页面">
+      <button id="tabPre" class="tab" type="button">盘前题材</button>
+      <button id="tabPost" class="tab active" type="button">盘后复盘（超短打板）</button>
+    </nav>
     <div class="controls">
       <button id="refreshBtn" type="button">刷新</button>
       <button id="autoBtn" class="on" type="button" aria-pressed="true"><span class="live-dot"></span>自动刷新 <b>5s</b></button>
@@ -88,7 +97,7 @@
       <button id="lockBtn" type="button">锁定</button>
     </div>
   </header>
-  <iframe id="viewer" title="打板工作台最新一期"></iframe>
+  <iframe id="viewer" title="盘前题材+盘后复盘（超短打板）"></iframe>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -110,13 +119,17 @@
   var refreshBtn = document.getElementById('refreshBtn');
   var copyBtn = document.getElementById('copyBtn');
   var lockBtn = document.getElementById('lockBtn');
+  var tabPre = document.getElementById('tabPre');
+  var tabPost = document.getElementById('tabPost');
   var toastEl = document.getElementById('toast');
 
   var cryptoKey = null;
   var manifest = null;
   var currentVersion = null;
   var currentView = 'latest';
-  var accessCode = '';
+  var activeTab = 'post';
+  var postHtml = '';
+  var premarketHtml = '';
   var auto = true;
   var timer = null;
 
@@ -201,9 +214,20 @@
     return String(iso || '').slice(0, 16).replace('T', ' ');
   }
 
+  function updateTabs() {
+    tabPre.classList.toggle('active', activeTab === 'pre');
+    tabPost.classList.toggle('active', activeTab === 'post');
+    autoBtn.style.display = activeTab === 'post' ? '' : 'none';
+    select.style.display = activeTab === 'post' ? '' : 'none';
+  }
+
   function updateStatus() {
     if (!manifest) return;
-    statusEl.textContent = '数据日期 ' + formatDate(manifest.updated).slice(0, 10) +
+    if (activeTab === 'pre') {
+      statusEl.textContent = '盘前题材 · 快照 ' + formatDate(manifest.premarketUpdated || manifest.updated) + ' · 已加密';
+      return;
+    }
+    statusEl.textContent = '盘后复盘 · 数据日期 ' + formatDate(manifest.updated).slice(0, 10) +
       ' · 版本 ' + manifest.version + ' · 自动刷新 ' + (auto ? '5s' : '关');
   }
 
@@ -216,20 +240,47 @@
     select.value = 'latest';
   }
 
-  function showHtml(html) {
-    viewer.srcdoc = html;
+  async function loadPremarket(force) {
+    if (!cryptoKey || !manifest) return;
+    if (force) premarketHtml = '';
+    try {
+      if (!premarketHtml) {
+        premarketHtml = await decryptWith(cryptoKey, manifest.premarket || 'data/premarket.enc');
+      }
+      activeTab = 'pre';
+      viewer.srcdoc = premarketHtml;
+      updateTabs();
+      updateStatus();
+      history.replaceState(null, '', location.pathname + '#premarket');
+    } catch (e) {
+      showToast('盘前题材读取失败');
+    }
   }
 
   async function loadReport(path, isLatest) {
     if (!cryptoKey) return;
     try {
       var html = await decryptWith(cryptoKey, path);
-      showHtml(html);
+      postHtml = html;
       currentView = isLatest ? 'latest' : path;
+      if (activeTab === 'post') viewer.srcdoc = html;
       updateStatus();
     } catch (e) {
       showToast('报告读取失败，请刷新重试');
     }
+  }
+
+  function switchToPost() {
+    if (!manifest) return;
+    activeTab = 'post';
+    if (postHtml) {
+      viewer.srcdoc = postHtml;
+    } else {
+      loadReport(manifest.latest || 'data/latest.enc', true);
+    }
+    updateTabs();
+    updateStatus();
+    history.replaceState(null, '', location.pathname);
   }
 
   async function unlock(code, silent) {
@@ -240,6 +291,7 @@
     }
     setUnlockBusy(true);
     try {
+      var wantPre = location.hash === '#premarket';
       var config = await fetchJson('crypto.json');
       var key = await deriveKey(code, config);
       var m = await fetchJson('manifest.json');
@@ -248,17 +300,26 @@
       cryptoKey = key;
       manifest = m;
       currentVersion = m.version;
-      accessCode = code;
+      postHtml = html;
+      premarketHtml = '';
       storeCode(code);
       renderReports(m);
-      showHtml(html);
 
       lockScreen.hidden = true;
       app.hidden = false;
       showLockError('');
+      activeTab = 'post';
+      viewer.srcdoc = html;
+      updateTabs();
       updateStatus();
       schedule();
       history.replaceState(null, '', location.pathname);
+
+      decryptWith(key, m.premarket || 'data/premarket.enc')
+        .then(function (pre) { premarketHtml = pre; })
+        .catch(function () {});
+
+      if (wantPre) loadPremarket(false);
       return true;
     } catch (e) {
       if (silent) clearStoredCode();
@@ -281,15 +342,24 @@
       var m = await fetchJson('manifest.json');
       if (!currentVersion) currentVersion = m.version;
       if (m.version !== currentVersion) {
+        var oldPre = manifest ? manifest.premarketUpdated : '';
         currentVersion = m.version;
         manifest = m;
         renderReports(m);
+
+        if (m.premarketUpdated && m.premarketUpdated !== oldPre) {
+          premarketHtml = '';
+          if (activeTab === 'pre') await loadPremarket(true);
+        }
+
         if (currentView === 'latest') {
           await loadReport(m.latest || 'data/latest.enc', true);
-          select.value = 'latest';
-          showToast('检测到新一期，已自动切换');
-        } else {
-          showToast('有新一期，可切换到“最新一期”');
+          if (activeTab === 'post') {
+            select.value = 'latest';
+            showToast('检测到新一期，已自动切换');
+          } else {
+            showToast('盘后复盘有新一期');
+          }
         }
       }
       updateStatus();
@@ -303,6 +373,14 @@
     unlock(passInput.value, false);
   });
 
+  tabPre.addEventListener('click', function () {
+    loadPremarket(false);
+  });
+
+  tabPost.addEventListener('click', function () {
+    switchToPost();
+  });
+
   autoBtn.addEventListener('click', function () {
     auto = !auto;
     autoBtn.classList.toggle('on', auto);
@@ -314,8 +392,13 @@
 
   refreshBtn.addEventListener('click', function () {
     if (!manifest) return;
-    if (currentView === 'latest') loadReport(manifest.latest || 'data/latest.enc', true);
-    else loadReport(currentView, false);
+    if (activeTab === 'pre') {
+      loadPremarket(true);
+    } else if (currentView === 'latest') {
+      loadReport(manifest.latest || 'data/latest.enc', true);
+    } else {
+      loadReport(currentView, false);
+    }
     showToast('已刷新');
   });
 
@@ -326,7 +409,7 @@
   });
 
   copyBtn.addEventListener('click', function () {
-    var url = location.origin + location.pathname;
+    var url = location.origin + location.pathname + (activeTab === 'pre' ? '#premarket' : '');
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () { showToast('链接已复制，访问码请单独告知'); })
         .catch(function () { window.prompt('复制链接', url); });
@@ -339,6 +422,8 @@
     clearStoredCode();
     cryptoKey = null;
     manifest = null;
+    postHtml = '';
+    premarketHtml = '';
     if (timer) window.clearInterval(timer);
     timer = null;
     viewer.removeAttribute('srcdoc');
@@ -347,6 +432,7 @@
     passInput.value = '';
     showLockError('');
     passInput.focus();
+    history.replaceState(null, '', location.pathname);
   });
 
   var urlCode = new URLSearchParams(location.search).get('code');

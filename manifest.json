@@ -1,7 +1,9 @@
 {
-    "version":  3,
-    "updated":  "2026-12-21T15:36:29+08:00",
+    "version":  5,
+    "updated":  "2026-12-21T23:54:48+08:00",
     "latest":  "data/latest.enc",
+    "premarket":  "data/premarket.enc",
+    "premarketUpdated":  "2026-12-21T15:47:00+08:00",
     "reports":  [
                     {
                         "id":  "20261221",
