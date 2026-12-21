@@ -130,6 +130,7 @@
   var activeTab = 'post';
   var postHtml = '';
   var premarketHtml = '';
+  var premarketPending = null;
   var auto = true;
   var timer = null;
 
@@ -172,8 +173,9 @@
     return out;
   }
 
-  async function fetchJson(path) {
-    var res = await fetch(path + '?t=' + Date.now(), { cache: 'no-store' });
+  async function fetchJson(path, bust) {
+    var url = path + (bust === false ? '' : '?t=' + Date.now());
+    var res = await fetch(url, { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return res.json();
   }
@@ -240,15 +242,25 @@
     select.value = 'latest';
   }
 
+  function fetchPremarket(key) {
+    if (!premarketPending) {
+      premarketPending = decryptWith(key, (manifest && manifest.premarket) || 'data/premarket.enc')
+        .then(function (html) { if (cryptoKey === key) premarketHtml = html; return html; })
+        .catch(function (err) { premarketPending = null; throw err; });
+    }
+    return premarketPending;
+  }
+
   async function loadPremarket(force) {
     if (!cryptoKey || !manifest) return;
-    if (force) premarketHtml = '';
+    if (force) {
+      premarketHtml = '';
+      premarketPending = null;
+    }
     try {
-      if (!premarketHtml) {
-        premarketHtml = await decryptWith(cryptoKey, manifest.premarket || 'data/premarket.enc');
-      }
+      var html = await fetchPremarket(cryptoKey);
       activeTab = 'pre';
-      viewer.srcdoc = premarketHtml;
+      viewer.srcdoc = html;
       updateTabs();
       updateStatus();
       history.replaceState(null, '', location.pathname + '#premarket');
@@ -292,9 +304,10 @@
     setUnlockBusy(true);
     try {
       var wantPre = location.hash === '#premarket';
-      var config = await fetchJson('crypto.json');
+      var loaded = await Promise.all([fetchJson('crypto.json', false), fetchJson('manifest.json')]);
+      var config = loaded[0];
       var key = await deriveKey(code, config);
-      var m = await fetchJson('manifest.json');
+      var m = loaded[1];
       var html = await decryptWith(key, m.latest || 'data/latest.enc');
 
       cryptoKey = key;
@@ -302,6 +315,7 @@
       currentVersion = m.version;
       postHtml = html;
       premarketHtml = '';
+      premarketPending = null;
       storeCode(code);
       renderReports(m);
 
@@ -315,9 +329,7 @@
       schedule();
       history.replaceState(null, '', location.pathname);
 
-      decryptWith(key, m.premarket || 'data/premarket.enc')
-        .then(function (pre) { premarketHtml = pre; })
-        .catch(function () {});
+      fetchPremarket(key).catch(function () {});
 
       if (wantPre) loadPremarket(false);
       return true;
@@ -349,6 +361,7 @@
 
         if (m.premarketUpdated && m.premarketUpdated !== oldPre) {
           premarketHtml = '';
+          premarketPending = null;
           if (activeTab === 'pre') await loadPremarket(true);
         }
 
@@ -424,6 +437,7 @@
     manifest = null;
     postHtml = '';
     premarketHtml = '';
+    premarketPending = null;
     if (timer) window.clearInterval(timer);
     timer = null;
     viewer.removeAttribute('srcdoc');

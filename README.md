@@ -41,6 +41,20 @@ PBKDF2-SHA256 派生密钥 → AES-GCM 解密 data/latest.enc
 - **往期回看**：`data/report-MMDD.enc` 保存历史密文，顶部下拉可切换；
 - **手动控制**：顶部提供「刷新」「自动刷新 5s」开关、「复制链接」「锁定」。
 
+## 双页结构（盘前题材 + 盘后复盘）
+
+顶部两个页签共用同一个访问码，解密后在同一 `iframe` 内切换：
+
+| 页签 | 内容 | 密文 | 直达方式 |
+|---|---|---|---|
+| 盘前题材 | 当日盘前快照（资讯要闻、公告要闻、题材梯队） | `data/premarket.enc` | 链接后加 `#premarket` |
+| 盘后复盘（超短打板） | 每日收盘后生成的 8 段式打板工作台 | `data/latest.enc` | 默认页 |
+
+- 解锁时并行拉取 `crypto.json` + `manifest.json`，派生密钥后先解开 `latest.enc` 进入看板，再后台预热盘前题材（已缓存则复用，不重复下载）；
+- 盘前题材快照时间取自 `manifest.premarketUpdated`，顶部状态栏会显示「盘前题材 · 快照 2026-12-21 15:47 · 已加密」；
+- 盘前题材有更新（`premarketUpdated` 变化且 `version` 变化）时，停留在盘前页会自动重新解密切换；
+- `?code=...` 可带访问码直达，`?code=...#premarket` 可直接打开盘前页。
+
 ## 功能结构
 
 1. **情绪面板**：涨停/跌停/炸板/封板率、最高连板、连板与首板、晋级率、涨跌家数、成交额、主要指数。
@@ -67,11 +81,13 @@ python -m http.server 8000
 
 ```text
 lumi-zt-workbench/
-├─ index.html                  # 看板外壳：验证页 + 顶栏 + iframe + 5s 轮询
-├─ manifest.json               # 版本号、更新时间、往期报告清单（无正文）
+├─ index.html                  # 看板外壳：验证页 + 双页签顶栏 + iframe + 5s 轮询
+├─ manifest.json               # 版本号、更新时间、往期报告与盘前快照清单（无正文）
 ├─ crypto.json                 # PBKDF2 盐与迭代次数
 ├─ data/
-│  ├─ latest.enc               # 最新一期密文
+│  ├─ latest.enc               # 最新一期盘后复盘密文
+│  ├─ premarket.enc            # 盘前题材快照密文
+│  ├─ report-1221.enc          # 12-21 密文
 │  ├─ report-1218.enc          # 12-18 密文
 │  └─ report-1217.enc          # 12-17 密文
 ├─ README.md
@@ -91,7 +107,8 @@ lumi-zt-workbench/
 
 1. 用加密脚本生成 `data/latest.enc` 和 `data/report-{MMDD}.enc`；
 2. `manifest.json` 的 `version` 递增，`updated` 更新，新报告插入 `reports` 数组头部；
-3. 提交并推送到 GitHub，GitHub Pages 自动重新部署，在线看板 5 秒内切到最新一期。
+3. 提交并推送到 GitHub，GitHub Pages 自动重新部署，在线看板 5 秒内切到最新一期；
+4. `manifest.json` 里已有的 `premarket` / `premarketUpdated` 字段必须保留（更新脚本会从旧清单继承），否则盘前页签会失效。
 
 ## 示例数据与合规说明
 
