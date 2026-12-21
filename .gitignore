@@ -1,0 +1,16 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs / deps / builds
+*.log
+node_modules/
+dist/
+out/
+.env
+.env.*
+
+# Packages
+*.zip
