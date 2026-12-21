@@ -1,9 +1,25 @@
 # Lumi 打板工作台（lumi-zt-workbench）
 
-一个**零依赖、单文件、可直接打开**的 A 股超短打板复盘工作台模板。  
+一个**零依赖、纯静态、可直接部署**的 A 股超短打板复盘在线看板。  
 页面采用深色金融终端风格，固定 8 段式结构，适合盘后复盘、次日打板计划与个人交易体系沉淀。
 
 > 仅用于复盘模板与前端展示，不构成任何投资建议。
+
+## 在线看板怎么工作
+
+```text
+每日生成工作台 → latest.html
+                → reports/report-MMDD.html
+                → manifest.json（version + 1）
+                → 静态托管自动部署
+                → index.html 每 5 秒轮询 manifest.json
+                → 版本变化后 iframe 自动切换到最新一期
+```
+
+- **固定链接**：`index.html` 是看板外壳，链接永远不变。
+- **自动刷新**：每 5 秒拉取 `manifest.json`，只有 `version` 变化时才重载 `latest.html`，不整页闪烁。
+- **往期回看**：`reports/` 保存历史版本，顶部下拉可切换。
+- **手动控制**：顶部提供「刷新」「自动刷新 5s」开关和「复制链接」。
 
 ## 功能结构
 
@@ -18,30 +34,44 @@
 
 ## 快速开始
 
-无需安装依赖，直接双击打开 `index.html` 即可。
-
-也可以启动一个本地静态服务器：
+无需安装依赖。因为使用了 `fetch` 读取 `manifest.json`，请通过本地静态服务器预览：
 
 ```bash
 python -m http.server 8000
 # 浏览器打开 http://localhost:8000
 ```
 
+直接双击 `index.html` 时 iframe 仍可显示，但浏览器通常禁止 `file://` 下的 `fetch`，自动刷新不可用。
+
 ## 目录结构
 
 ```text
 lumi-zt-workbench/
-├─ index.html      # 完整工作台页面（HTML + CSS，自包含）
+├─ index.html                  # 在线看板外壳（顶栏 + iframe + 5s 轮询）
+├─ latest.html                 # 最新一期完整工作台
+├─ manifest.json               # 版本号、更新时间、往期报告清单
+├─ reports/
+│  ├─ report-1218.html         # 12-18 示例
+│  └─ report-1217.html         # 12-17 示例
 ├─ README.md
 ├─ LICENSE
 └─ .gitignore
 ```
 
+## 每日更新约定
+
+每日任务生成新的工作台 HTML 后，需要同步做三件事：
+
+1. 用当日报告覆盖 `latest.html`，并复制一份到 `reports/report-{MMDD}.html`；
+2. `manifest.json` 的 `version` 递增，`updated` 更新，并把新报告插入 `reports` 数组头部；
+3. 提交并推送到托管仓库，静态站点会自动重新部署。
+
 ## 自定义
 
-- 页面内所有数据均为静态示例，直接在 `index.html` 中替换文字即可。
-- 配色、间距、卡片、表格样式集中在 `<style>` 中，可按自己的终端风格调整。
-- 如需接入实时行情，建议保持前端模板不变，另写数据脚本生成静态 JSON/HTML，避免把接口凭证写进页面。
+- 页面内所有数据均为静态示例，直接在 `latest.html` / `reports/*.html` 中替换文字即可。
+- 配色、间距、卡片、表格样式集中在每份报告的 `<style>` 中，可按自己的终端风格调整。
+- 在线外壳的顶栏配色在 `index.html` 的 `<style>` 中。
+- 如需接入实时行情，建议保持前端模板不变，另写数据脚本生成静态报告，避免把接口凭证写进页面。
 
 ## 示例数据与合规说明
 
