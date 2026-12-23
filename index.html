@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>盘前题材+盘后复盘（超短打板）</title>
+<title>盘前题材+集合竞价+盘后复盘（超短打板）</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
@@ -64,7 +64,7 @@
 <div class="lock" id="lockScreen">
   <div class="lock-card">
     <div class="lock-mark">板</div>
-    <h2>盘前题材+盘后复盘（超短打板）</h2>
+    <h2>盘前题材+集合竞价+盘后复盘（超短打板）</h2>
     <div class="lock-sub">该看板已加密，请输入访问码。验证通过后，本机保留 30 天访问凭证。</div>
     <div class="lock-msg" id="lockMsg"></div>
     <form id="unlockForm">
@@ -81,12 +81,13 @@
     <div class="brand">
       <div class="brand-mark">板</div>
       <div class="brand-text">
-        <div class="title">盘前题材+盘后复盘（超短打板）</div>
+        <div class="title">盘前题材+集合竞价+盘后复盘（超短打板）</div>
         <div class="sub" id="status">正在读取最新版本…</div>
       </div>
     </div>
     <nav class="tabs" aria-label="工作台页面">
       <button id="tabPre" class="tab" type="button">盘前题材</button>
+      <button id="tabAuc" class="tab" type="button">集合竞价</button>
       <button id="tabPost" class="tab active" type="button">盘后复盘（超短打板）</button>
     </nav>
     <div class="controls">
@@ -97,7 +98,7 @@
       <button id="lockBtn" type="button">锁定</button>
     </div>
   </header>
-  <iframe id="viewer" title="盘前题材+盘后复盘（超短打板）"></iframe>
+  <iframe id="viewer" title="盘前题材+集合竞价+盘后复盘（超短打板）"></iframe>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -120,6 +121,7 @@
   var copyBtn = document.getElementById('copyBtn');
   var lockBtn = document.getElementById('lockBtn');
   var tabPre = document.getElementById('tabPre');
+  var tabAuc = document.getElementById('tabAuc');
   var tabPost = document.getElementById('tabPost');
   var toastEl = document.getElementById('toast');
 
@@ -131,6 +133,8 @@
   var postHtml = '';
   var premarketHtml = '';
   var premarketPending = null;
+  var auctionHtml = '';
+  var auctionPending = null;
   var auto = true;
   var timer = null;
 
@@ -212,12 +216,37 @@
     return new TextDecoder().decode(plain);
   }
 
+  function isDecryptError(e) {
+    return !!(e && (e.name === 'OperationError' || e.name === 'InvalidAccessError'));
+  }
+
+  function forceRelock(msg) {
+    clearStoredCode();
+    cryptoKey = null;
+    manifest = null;
+    postHtml = '';
+    premarketHtml = '';
+    premarketPending = null;
+    auctionHtml = '';
+    auctionPending = null;
+    if (timer) window.clearInterval(timer);
+    timer = null;
+    viewer.removeAttribute('srcdoc');
+    app.hidden = true;
+    lockScreen.hidden = false;
+    passInput.value = '';
+    showLockError(msg || '访问码已更新，请输入新访问码');
+    passInput.focus();
+    history.replaceState(null, '', location.pathname);
+  }
+
   function formatDate(iso) {
     return String(iso || '').slice(0, 16).replace('T', ' ');
   }
 
   function updateTabs() {
     tabPre.classList.toggle('active', activeTab === 'pre');
+    tabAuc.classList.toggle('active', activeTab === 'auc');
     tabPost.classList.toggle('active', activeTab === 'post');
     autoBtn.style.display = activeTab === 'post' ? '' : 'none';
     select.style.display = activeTab === 'post' ? '' : 'none';
@@ -227,6 +256,10 @@
     if (!manifest) return;
     if (activeTab === 'pre') {
       statusEl.textContent = '盘前题材 · 快照 ' + formatDate(manifest.premarketUpdated || manifest.updated) + ' · 已加密';
+      return;
+    }
+    if (activeTab === 'auc') {
+      statusEl.textContent = '集合竞价 · 快照 ' + formatDate(manifest.auctionUpdated || manifest.updated) + ' · 每分钟自动更新';
       return;
     }
     statusEl.textContent = '盘后复盘 · 数据日期 ' + formatDate(manifest.updated).slice(0, 10) +
@@ -265,7 +298,37 @@
       updateStatus();
       history.replaceState(null, '', location.pathname + '#premarket');
     } catch (e) {
-      showToast('盘前题材读取失败');
+      if (isDecryptError(e)) forceRelock('访问码已更新，请输入新访问码');
+      else showToast('盘前题材读取失败');
+    }
+  }
+
+  function fetchAuction(key) {
+    if (!auctionPending) {
+      var path = (manifest && manifest.auction) || 'data/auction.enc';
+      auctionPending = decryptWith(key, path)
+        .then(function (html) { if (cryptoKey === key) auctionHtml = html; return html; })
+        .catch(function (err) { auctionPending = null; throw err; });
+    }
+    return auctionPending;
+  }
+
+  async function loadAuction(force) {
+    if (!cryptoKey || !manifest) return;
+    if (force) {
+      auctionHtml = '';
+      auctionPending = null;
+    }
+    try {
+      var html = await fetchAuction(cryptoKey);
+      activeTab = 'auc';
+      viewer.srcdoc = html;
+      updateTabs();
+      updateStatus();
+      history.replaceState(null, '', location.pathname + '#auction');
+    } catch (e) {
+      if (isDecryptError(e)) forceRelock('访问码已更新，请输入新访问码');
+      else showToast('集合竞价读取失败');
     }
   }
 
@@ -278,7 +341,8 @@
       if (activeTab === 'post') viewer.srcdoc = html;
       updateStatus();
     } catch (e) {
-      showToast('报告读取失败，请刷新重试');
+      if (isDecryptError(e)) forceRelock('访问码已更新，请输入新访问码');
+      else showToast('报告读取失败，请刷新重试');
     }
   }
 
@@ -304,6 +368,7 @@
     setUnlockBusy(true);
     try {
       var wantPre = location.hash === '#premarket';
+      var wantAuc = location.hash === '#auction';
       var loaded = await Promise.all([fetchJson('crypto.json', false), fetchJson('manifest.json')]);
       var config = loaded[0];
       var key = await deriveKey(code, config);
@@ -332,10 +397,11 @@
       fetchPremarket(key).catch(function () {});
 
       if (wantPre) loadPremarket(false);
+      else if (wantAuc) loadAuction(false);
       return true;
     } catch (e) {
       if (silent) clearStoredCode();
-      showLockError('访问码不正确，或数据暂未更新');
+      showLockError(isDecryptError(e) ? '访问码已更新，请输入新访问码' : '访问码不正确，或数据暂未更新');
       return false;
     } finally {
       setUnlockBusy(false);
@@ -355,6 +421,8 @@
       if (!currentVersion) currentVersion = m.version;
       if (m.version !== currentVersion) {
         var oldPre = manifest ? manifest.premarketUpdated : '';
+        var oldAuc = manifest ? manifest.auctionUpdated : '';
+        var oldUpd = manifest ? manifest.updated : '';
         currentVersion = m.version;
         manifest = m;
         renderReports(m);
@@ -365,8 +433,18 @@
           if (activeTab === 'pre') await loadPremarket(true);
         }
 
-        if (currentView === 'latest') {
+        if (m.auctionUpdated && m.auctionUpdated !== oldAuc) {
+          auctionHtml = '';
+          auctionPending = null;
+          if (activeTab === 'auc') {
+            await loadAuction(true);
+            if (!cryptoKey) return;
+          }
+        }
+
+        if (m.updated !== oldUpd && currentView === 'latest') {
           await loadReport(m.latest || 'data/latest.enc', true);
+          if (!cryptoKey) return;
           if (activeTab === 'post') {
             select.value = 'latest';
             showToast('检测到新一期，已自动切换');
@@ -390,6 +468,10 @@
     loadPremarket(false);
   });
 
+  tabAuc.addEventListener('click', function () {
+    loadAuction(false);
+  });
+
   tabPost.addEventListener('click', function () {
     switchToPost();
   });
@@ -407,6 +489,8 @@
     if (!manifest) return;
     if (activeTab === 'pre') {
       loadPremarket(true);
+    } else if (activeTab === 'auc') {
+      loadAuction(true);
     } else if (currentView === 'latest') {
       loadReport(manifest.latest || 'data/latest.enc', true);
     } else {
@@ -422,7 +506,7 @@
   });
 
   copyBtn.addEventListener('click', function () {
-    var url = location.origin + location.pathname + (activeTab === 'pre' ? '#premarket' : '');
+    var url = location.origin + location.pathname + (activeTab === 'pre' ? '#premarket' : activeTab === 'auc' ? '#auction' : '');
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () { showToast('链接已复制，访问码请单独告知'); })
         .catch(function () { window.prompt('复制链接', url); });
@@ -438,6 +522,8 @@
     postHtml = '';
     premarketHtml = '';
     premarketPending = null;
+    auctionHtml = '';
+    auctionPending = null;
     if (timer) window.clearInterval(timer);
     timer = null;
     viewer.removeAttribute('srcdoc');
