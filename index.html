@@ -22,6 +22,7 @@
   .sub{font-size:11px;color:#7d8590;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px}
   .tabs{display:flex;gap:4px;background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:3px;flex:0 0 auto}
   .tab{background:transparent;border:0;border-radius:6px;padding:7px 12px;color:#8b949e;font-weight:600;font-size:12.5px;font-family:inherit;cursor:pointer;white-space:nowrap}
+  .tabs{max-width:100%;overflow:auto}
   .tab:hover{color:#e6edf3}
   .tab.active{background:#d4a017;color:#0d1117}
   .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
@@ -88,6 +89,7 @@
     <nav class="tabs" aria-label="工作台页面">
       <button id="tabPre" class="tab" type="button">盘前题材</button>
       <button id="tabAuc" class="tab" type="button">集合竞价</button>
+      <button id="tabFlow" class="tab" type="button">题材驾驶舱</button>
       <button id="tabPost" class="tab active" type="button">盘后复盘（超短打板）</button>
     </nav>
     <div class="controls">
@@ -122,6 +124,8 @@
   var lockBtn = document.getElementById('lockBtn');
   var tabPre = document.getElementById('tabPre');
   var tabAuc = document.getElementById('tabAuc');
+  var tabFlow = document.getElementById('tabFlow');
+  var navigation = 0;
   var tabPost = document.getElementById('tabPost');
   var toastEl = document.getElementById('toast');
 
@@ -247,6 +251,7 @@
   function updateTabs() {
     tabPre.classList.toggle('active', activeTab === 'pre');
     tabAuc.classList.toggle('active', activeTab === 'auc');
+    tabFlow.classList.toggle('active', activeTab === 'flow');
     tabPost.classList.toggle('active', activeTab === 'post');
     autoBtn.style.display = activeTab === 'post' ? '' : 'none';
     select.style.display = activeTab === 'post' ? '' : 'none';
@@ -254,6 +259,10 @@
 
   function updateStatus() {
     if (!manifest) return;
+    if (activeTab === 'flow') {
+      statusEl.textContent = '题材驾驶舱 · 题材库 ' + formatDate(manifest.flowUpdated) + ' · 盘中每秒检查';
+      return;
+    }
     if (activeTab === 'pre') {
       statusEl.textContent = '盘前题材 · 快照 ' + formatDate(manifest.premarketUpdated || manifest.updated) + ' · 已加密';
       return;
@@ -286,12 +295,14 @@
 
   async function loadPremarket(force) {
     if (!cryptoKey || !manifest) return;
+    var request = ++navigation;
     if (force) {
       premarketHtml = '';
       premarketPending = null;
     }
     try {
       var html = await fetchPremarket(cryptoKey);
+      if (request !== navigation || !cryptoKey) return;
       activeTab = 'pre';
       viewer.srcdoc = html;
       updateTabs();
@@ -315,12 +326,14 @@
 
   async function loadAuction(force) {
     if (!cryptoKey || !manifest) return;
+    var request = ++navigation;
     if (force) {
       auctionHtml = '';
       auctionPending = null;
     }
     try {
       var html = await fetchAuction(cryptoKey);
+      if (request !== navigation || !cryptoKey) return;
       activeTab = 'auc';
       viewer.srcdoc = html;
       updateTabs();
@@ -329,6 +342,25 @@
     } catch (e) {
       if (isDecryptError(e)) forceRelock('访问码已更新，请输入新访问码');
       else showToast('集合竞价读取失败');
+    }
+  }
+
+  async function loadFlow() {
+    if (!cryptoKey || !manifest) return;
+    var request = ++navigation, key = cryptoKey;
+    activeTab = 'flow';
+    updateTabs();
+    history.replaceState(null, '', location.pathname + '#flow');
+    statusEl.textContent = '正在加载题材驾驶舱…';
+    try {
+      var html = await decryptWith(key, manifest.flow || 'data/flow.enc');
+      if (request !== navigation || key !== cryptoKey) return;
+      viewer.srcdoc = html;
+      updateStatus();
+    } catch (e) {
+      if (request !== navigation || key !== cryptoKey) return;
+      if (isDecryptError(e)) forceRelock('请重新验证访问码');
+      else { viewer.srcdoc = '<body style="color:#b6c6db;background:#10141b;padding:24px">题材驾驶舱加载失败，请点击右上角刷新重试。</body>'; }
     }
   }
 
@@ -348,6 +380,7 @@
 
   function switchToPost() {
     if (!manifest) return;
+    ++navigation;
     activeTab = 'post';
     if (postHtml) {
       viewer.srcdoc = postHtml;
@@ -369,6 +402,7 @@
     try {
       var wantPre = location.hash === '#premarket';
       var wantAuc = location.hash === '#auction';
+      var wantFlow = location.hash === '#flow';
       var loaded = await Promise.all([fetchJson('crypto.json', false), fetchJson('manifest.json')]);
       var config = loaded[0];
       var key = await deriveKey(code, config);
@@ -394,10 +428,11 @@
       schedule();
       history.replaceState(null, '', location.pathname);
 
-      fetchPremarket(key).catch(function () {});
+      if (!wantFlow) fetchPremarket(key).catch(function () {});
 
       if (wantPre) loadPremarket(false);
       else if (wantAuc) loadAuction(false);
+      else if (wantFlow) loadFlow();
       return true;
     } catch (e) {
       if (silent) clearStoredCode();
@@ -422,10 +457,12 @@
       if (m.version !== currentVersion) {
         var oldPre = manifest ? manifest.premarketUpdated : '';
         var oldAuc = manifest ? manifest.auctionUpdated : '';
+        var oldFlow = manifest ? manifest.flowUpdated : '';
         var oldUpd = manifest ? manifest.updated : '';
         currentVersion = m.version;
         manifest = m;
         renderReports(m);
+        if (activeTab === 'flow' && m.flowUpdated !== oldFlow) await loadFlow();
 
         if (m.premarketUpdated && m.premarketUpdated !== oldPre) {
           premarketHtml = '';
@@ -468,6 +505,7 @@
     loadPremarket(false);
   });
 
+  tabFlow.addEventListener('click', loadFlow);
   tabAuc.addEventListener('click', function () {
     loadAuction(false);
   });
@@ -487,6 +525,7 @@
 
   refreshBtn.addEventListener('click', function () {
     if (!manifest) return;
+    if (activeTab === 'flow') { loadFlow(); return; }
     if (activeTab === 'pre') {
       loadPremarket(true);
     } else if (activeTab === 'auc') {
@@ -506,7 +545,7 @@
   });
 
   copyBtn.addEventListener('click', function () {
-    var url = location.origin + location.pathname + (activeTab === 'pre' ? '#premarket' : activeTab === 'auc' ? '#auction' : '');
+    var url = location.origin + location.pathname + (activeTab === 'flow' ? '#flow' : activeTab === 'pre' ? '#premarket' : activeTab === 'auc' ? '#auction' : '');
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () { showToast('链接已复制，访问码请单独告知'); })
         .catch(function () { window.prompt('复制链接', url); });
