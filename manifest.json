@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "updated": "2026-12-23T22:35:13+08:00",
   "latest": "data/latest.enc",
   "premarket": "data/premarket.enc",
@@ -40,5 +40,8 @@
       "file": "data/report-1217.enc",
       "sourceHash": "f7128b0b96749a709333698aec8252a7590c5fa8aa5f26593163e3c61b0bf818"
     }
-  ]
+  ],
+  "auction": "data/auction.enc",
+  "auctionUpdated": "2026-12-23T23:52:58+08:00",
+  "auctionDate": "20261223"
 }
