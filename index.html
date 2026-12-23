@@ -87,10 +87,10 @@
       </div>
     </div>
     <nav class="tabs" aria-label="工作台页面">
-      <button id="tabPre" class="tab" type="button">盘前题材</button>
       <button id="tabAuc" class="tab" type="button">集合竞价</button>
-      <button id="tabFlow" class="tab" type="button">题材驾驶舱</button>
       <button id="tabPost" class="tab active" type="button">盘后复盘（超短打板）</button>
+      <button id="tabPre" class="tab" type="button">盘前题材</button>
+      <button id="tabFlow" class="tab" type="button">题材驾驶舱</button>
     </nav>
     <div class="controls">
       <button id="refreshBtn" type="button">刷新</button>
@@ -260,7 +260,7 @@
   function updateStatus() {
     if (!manifest) return;
     if (activeTab === 'flow') {
-      statusEl.textContent = '题材驾驶舱 · 题材库 ' + formatDate(manifest.flowUpdated) + ' · 盘中每秒检查';
+      statusEl.textContent = '题材驾驶舱 · ' + (manifest.flowSample ? '客户端采样 ' + formatDate(manifest.flowSample) : '网页独立行情 · 盘中每秒检查 · 题材库 ' + formatDate(manifest.flowUpdated));
       return;
     }
     if (activeTab === 'pre') {
@@ -268,10 +268,10 @@
       return;
     }
     if (activeTab === 'auc') {
-      statusEl.textContent = '集合竞价 · 快照 ' + formatDate(manifest.auctionUpdated || manifest.updated) + ' · 每分钟自动更新';
+      statusEl.textContent = '集合竞价 · 快照 ' + formatDate(manifest.auctionUpdated || manifest.updated) + ' · 已加密';
       return;
     }
-    statusEl.textContent = '盘后复盘 · 数据日期 ' + formatDate(manifest.updated).slice(0, 10) +
+    statusEl.textContent = '盘后复盘 · 数据日期 ' + (currentView === 'latest' ? manifest.reports[0] : manifest.reports.find(r=>r.file===currentView))?.date +
       ' · 版本 ' + manifest.version + ' · 自动刷新 ' + (auto ? '5s' : '关');
   }
 
@@ -400,9 +400,10 @@
     }
     setUnlockBusy(true);
     try {
-      var wantPre = location.hash === '#premarket';
-      var wantAuc = location.hash === '#auction';
+      var wantPre = location.hash === '#premarket' || location.hash === '#pre';
+      var wantAuc = location.hash === '#auction' || location.hash === '#auc' || (!location.hash && loadedDefault());
       var wantFlow = location.hash === '#flow';
+      function loadedDefault() { return new Date(Date.now()+28800000).getUTCHours()<15; }
       var loaded = await Promise.all([fetchJson('crypto.json', false), fetchJson('manifest.json')]);
       var config = loaded[0];
       var key = await deriveKey(code, config);
@@ -545,7 +546,7 @@
   });
 
   copyBtn.addEventListener('click', function () {
-    var url = location.origin + location.pathname + (activeTab === 'flow' ? '#flow' : activeTab === 'pre' ? '#premarket' : activeTab === 'auc' ? '#auction' : '');
+    var url = location.origin + location.pathname + (activeTab === 'flow' ? '#flow' : activeTab === 'pre' ? '#premarket' : activeTab === 'auc' ? '#auction' : '#post');
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () { showToast('链接已复制，访问码请单独告知'); })
         .catch(function () { window.prompt('复制链接', url); });
