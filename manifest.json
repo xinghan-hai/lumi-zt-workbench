@@ -1,6 +1,6 @@
 {
-    "version":  7,
-    "updated":  "2026-12-23T15:47:51+08:00",
+    "version":  8,
+    "updated":  "2026-12-23T15:49:51+08:00",
     "latest":  "data/latest.enc",
     "premarket":  "data/premarket.enc",
     "premarketUpdated":  "2026-12-21T15:47:00+08:00",
@@ -10,7 +10,7 @@
                         "date":  "2026-12-23",
                         "label":  "12-23 收盘后选票",
                         "file":  "data/report-1223.enc",
-                        "sourceHash":  "0646ab5b05dc7fa9a1644bb09b6ecdcbef4db7c4fb5bc2b1cc1c4a7f5f6262ca"
+                        "sourceHash":  "52b1affd9ac8cdff685494989b7b8e0dcdda991abc4c2c8e05edc0956375cd54"
                     },
                     {
                         "id":  "20261222",
