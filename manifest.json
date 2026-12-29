@@ -1,5 +1,5 @@
 {
-  "version": 31,
+  "version": 32,
   "updated": "2026-12-29T15:33:42+08:00",
   "latest": "data/latest.enc",
   "premarket": "data/premarket.enc",
@@ -70,9 +70,9 @@
     }
   ],
   "auction": "data/auction.enc",
-  "auctionUpdated": "2026-12-28T15:47:28+08:00",
-  "auctionDate": "20261229",
+  "auctionUpdated": "2026-12-29T15:33:48+08:00",
+  "auctionDate": "20261230",
   "flow": "data/flow.enc",
-  "flowUpdated": "2026-12-29T15:33:42+08:00",
+  "flowUpdated": "2026-12-29T15:33:48+08:00",
   "flowMode": "independent"
 }
