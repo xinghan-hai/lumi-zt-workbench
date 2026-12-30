@@ -1,10 +1,17 @@
 {
-  "version": 32,
-  "updated": "2026-12-29T15:33:42+08:00",
+  "version": 33,
+  "updated": "2026-12-30T15:41:43+08:00",
   "latest": "data/latest.enc",
   "premarket": "data/premarket.enc",
   "premarketUpdated": "2026-12-21T15:47:00+08:00",
   "reports": [
+    {
+      "id": "20261230",
+      "date": "2026-12-30",
+      "label": "12-30 收盘后选票",
+      "file": "data/report-1230.enc",
+      "sourceHash": "1c187c28969be712204abef3b6a3a8ba6d88e4abc45cbd1e016d0f9c0864314f"
+    },
     {
       "id": "20261229",
       "date": "2026-12-29",
@@ -73,6 +80,6 @@
   "auctionUpdated": "2026-12-29T15:33:48+08:00",
   "auctionDate": "20261230",
   "flow": "data/flow.enc",
-  "flowUpdated": "2026-12-29T15:33:48+08:00",
+  "flowUpdated": "2026-12-30T15:41:43+08:00",
   "flowMode": "independent"
 }
